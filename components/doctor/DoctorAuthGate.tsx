@@ -38,14 +38,17 @@ export default function DoctorAuthGate({
         updateProfile({
           id: doctor.id,
           name: doctor.doctor_name,
-          nickname: doctor.doctor_name,
+          email: doctor.doctor_email ?? "",
+          provider: doctor.doctor_provider ?? "",
+          createdAt: doctor.doctor_created_at ?? null,
+          reviewedAt: doctor.doctor_reviewed_at ?? null,
           phone: doctor.doctor_phone,
           hospital: doctor.doctor_hospital,
           department: doctor.doctor_profession,
           license: doctor.doctor_license_number ?? "",
           verification: doctor.doctor_verification_status
             ? "verified"
-            : "pending",
+            : doctor.verification_status === "REJECTED" ? "revision" : "pending",
         });
         setReady(true);
       } catch (cause) {

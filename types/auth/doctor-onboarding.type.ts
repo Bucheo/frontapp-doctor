@@ -4,7 +4,7 @@ export interface DoctorAdditionalFormValues {
     doctor_email: string;
     doctor_phone: string;
     doctor_hospital: string;
-    hospital_id: number | null;
+    hospital_directory_id: number | null;
     doctor_license_number: string;
     confirmed_information: boolean;
 }

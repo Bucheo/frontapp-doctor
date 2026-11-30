@@ -68,7 +68,7 @@ export function submitDoctorApplicationApi(values: DoctorAdditionalFormValues, f
     const body = new FormData();
     body.set("application", JSON.stringify({
         doctor_name: values.doctor_name, doctor_email: values.doctor_email,
-        doctor_phone: values.doctor_phone, hospital_id: values.hospital_id,
+        doctor_phone: values.doctor_phone, hospital_directory_id: values.hospital_directory_id,
         doctor_license_number: values.doctor_license_number,
         confirmed_information: values.confirmed_information, confirmed_evidence: true,
     }));
