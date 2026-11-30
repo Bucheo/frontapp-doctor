@@ -18,6 +18,9 @@ export interface DoctorSessionDTO {
     doctor_license_number: string | null;
     doctor_email: string | null;
     hospital_id: number | null;
+    doctor_provider?: string | null;
+    doctor_created_at?: string | null;
+    doctor_reviewed_at?: string | null;
     doctor_rejection_reason: string | null;
     doctor_submitted_at: string | null;
 }

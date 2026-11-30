@@ -19,7 +19,10 @@ import type {
 const emptyState: DoctorWorkspaceState = {
   profile: {
     name: "",
-    nickname: "",
+    email: "",
+    provider: "",
+    createdAt: null,
+    reviewedAt: null,
     phone: "",
     hospital: "",
     department: "",

@@ -2,7 +2,10 @@
 export interface DoctorProfile {
   id?: number;
   name: string;
-  nickname: string;
+  email: string;
+  provider: string;
+  createdAt: string | null;
+  reviewedAt: string | null;
   phone: string;
   hospital: string;
   department: string;
