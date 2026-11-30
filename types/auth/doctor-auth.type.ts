@@ -18,6 +18,7 @@ export interface DoctorSessionDTO {
     doctor_license_number: string | null;
     doctor_email: string | null;
     hospital_id: number | null;
+    hospital_directory_id?: number | null;
     doctor_provider?: string | null;
     doctor_created_at?: string | null;
     doctor_reviewed_at?: string | null;
@@ -34,4 +35,6 @@ export interface DoctorHospitalDTO {
     id: number;
     hospital_name: string;
     hospital_address: string;
+    department_name: string;
+    obgyn_specialist_count: number;
 }

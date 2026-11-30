@@ -37,8 +37,8 @@ export default function DoctorOnboardingProvider({ children }: { children: React
                 setIdentity(result.data.identity);
                 const profile = result.data.profile;
                 if (profile) saveDraft({doctor_name: profile.doctor_name, doctor_email: profile.doctor_email ?? "",
-                    doctor_phone: profile.doctor_phone, doctor_hospital: profile.doctor_hospital,
-                    hospital_id: profile.hospital_id, doctor_license_number: profile.doctor_license_number ?? "", confirmed_information: false});
+                    doctor_phone: profile.doctor_phone, doctor_hospital: profile.hospital_directory_id ? profile.doctor_hospital : "",
+                    hospital_directory_id: profile.hospital_directory_id ?? null, doctor_license_number: profile.doctor_license_number ?? "", confirmed_information: false});
             } catch (cause) {
                 if (!controller.signal.aborted) {
                     if (cause instanceof DoctorAuthError && cause.status === 403) { router.replace("/verification"); return; }

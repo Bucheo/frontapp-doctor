@@ -24,9 +24,9 @@ export default function DoctorAdditionalForm() {
     const { identity, draft, setDraft } = useDoctorOnboarding();
     const { register, handleSubmit, control, setValue, formState: { errors, isSubmitting } } = useForm<DoctorAdditionalFormValues>({
         mode: "onTouched",
-        defaultValues: draft ?? { doctor_name: "", doctor_email: identity.doctor_email ?? "", doctor_phone: "", doctor_hospital: "", hospital_id: null, doctor_license_number: "", confirmed_information: false },
+        defaultValues: draft ?? { doctor_name: "", doctor_email: identity.doctor_email ?? "", doctor_phone: "", doctor_hospital: "", hospital_directory_id: null, doctor_license_number: "", confirmed_information: false },
     });
-    const [hospitalName, hospitalId] = useWatch({control, name: ["doctor_hospital", "hospital_id"]});
+    const [hospitalName, hospitalId] = useWatch({control, name: ["doctor_hospital", "hospital_directory_id"]});
 
     function onSubmit(values: DoctorAdditionalFormValues) {
         // 다음 화면으로 전달만 합니다. 가입 API와 이미지 전송은 아직 호출하지 않습니다.
@@ -56,10 +56,10 @@ export default function DoctorAdditionalForm() {
                 </div>)}
                 <div>
                     <label htmlFor="doctor_hospital" className="mb-3 block text-base font-medium">소속 병원 <span className="text-[#168B86]">*</span></label>
-                    <input type="hidden" {...register("hospital_id", {validate: (value) => (value !== null && value > 0) || "검색 결과에서 병원을 선택해 주세요."})} />
-                    <HospitalSelect name={hospitalName} selectedId={hospitalId} invalid={Boolean(errors.hospital_id)} inputClass={onboardingInputClass}
-                        onChange={(id, name) => {setValue("hospital_id", id, {shouldValidate: true});setValue("doctor_hospital", name);}} />
-                    {errors.hospital_id && <p role="alert" className="mt-2 text-xs text-red-600">{errors.hospital_id.message}</p>}
+                    <input type="hidden" {...register("hospital_directory_id", {validate: (value) => (value !== null && value > 0) || "검색 결과에서 병원을 선택해 주세요."})} />
+                    <HospitalSelect name={hospitalName} selectedId={hospitalId} invalid={Boolean(errors.hospital_directory_id)} inputClass={onboardingInputClass}
+                        onChange={(id, name) => {setValue("hospital_directory_id", id, {shouldValidate: true});setValue("doctor_hospital", name);}} />
+                    {errors.hospital_directory_id && <p role="alert" className="mt-2 text-xs text-red-600">{errors.hospital_directory_id.message}</p>}
                 </div>
             </div>
             <label className="mt-8 flex items-start gap-3 text-base leading-7 text-[#617A87]"><input type="checkbox" className="mt-1 size-5 accent-[#168B86]" {...register("confirmed_information", { required: "본인 정보 여부를 확인해 주세요." })} />입력한 내용이 본인의 의료진 정보임을 확인합니다.</label>
