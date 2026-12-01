@@ -36,7 +36,7 @@ export interface SharedRecordSummary {
 }
 export interface SharedRecordList {
   mother_name: string;
-  access: RecordAccess;
+  access: RecordAccess | null;
   records: SharedRecordSummary[];
   total: number;
   page: number;
@@ -46,11 +46,11 @@ export interface SharedRecordDetail {
   record: DoctorRecordDTO;
   author_name: string;
   author_hospital: string;
-  access: RecordAccess;
+  access: RecordAccess | null;
 }
 export interface SharedRecordHistory {
   history: RecordHistory;
   author_name: string;
   author_hospital: string;
-  access: RecordAccess;
+  access: RecordAccess | null;
 }

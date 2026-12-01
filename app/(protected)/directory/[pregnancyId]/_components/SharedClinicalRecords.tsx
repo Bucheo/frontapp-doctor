@@ -15,7 +15,6 @@ import {
   PageHeader,
 } from "@/components/doctor/DoctorUI";
 import { doctorDate } from "@/lib/doctor";
-import { appointmentDate } from "@/lib/doctor-appointment";
 import type {
   SharedRecordList,
   SharedRecordDetail,
@@ -219,8 +218,8 @@ export default function SharedClinicalRecords({
         ← 산모 조회로
       </Link>
       <PageHeader
-        title="공유 검진 기록"
-        description="산모가 승인한 임신의 검진 기록입니다. 담당 관리와 분리된 읽기 전용 화면입니다."
+        title="산모 검진 기록"
+        description="의료진은 담당 연결 여부와 관계없이 이 임신의 모든 작성 의료진 검진 기록을 열람할 수 있습니다."
         action={
           <Button
             variant="secondary"
@@ -229,13 +228,13 @@ export default function SharedClinicalRecords({
               setRevision((v) => v + 1);
             }}
           >
-            열람 권한 새로 확인
+            기록 새로고침
           </Button>
         }
       />
       {!current ? (
         <p role="status" className="p-12 text-center text-sm text-[#8297A2]">
-          열람 승인을 확인하고 있습니다.
+          검진 기록을 불러오고 있습니다.
         </p>
       ) : current.error || denied ? (
         <Card>
@@ -243,7 +242,7 @@ export default function SharedClinicalRecords({
             {current.error || denied}
           </p>
           <p className="mt-4 text-sm text-[#8297A2]">
-            승인·만료·철회 상태는 산모 조회에서 확인할 수 있습니다.
+            산모 조회로 돌아가 대상을 확인하거나 다시 로그인해 주세요.
           </p>
         </Card>
       ) : (
@@ -253,24 +252,18 @@ export default function SharedClinicalRecords({
               <span className="font-semibold">
                 {current.data.mother_name} · 임신 ID {pregnancyId}
               </span>
-              <span>
-                열람 기한 ·{" "}
-                {current.data.access.expires_at
-                  ? appointmentDate(current.data.access.expires_at)
-                  : "확인 필요"}
-              </span>
             </div>
             {current.data.records.length === 0 ? (
               <Card>
                 <EmptyState
                   title="저장된 검진 기록이 없습니다"
-                  description="기록이 등록되면 허용 기간 안에서 조회할 수 있습니다."
+                  description="검진 기록이 등록되면 이곳에서 조회할 수 있습니다."
                 />
               </Card>
             ) : (
               <div className="grid grid-cols-[280px_minmax(0,1fr)] items-start gap-6">
                 <nav
-                  aria-label="공유 검진 선택"
+                  aria-label="검진 선택"
                   className="overflow-hidden rounded-2xl border border-[#E0E8EC] bg-white"
                 >
                   {current.data.records.map((row) => (

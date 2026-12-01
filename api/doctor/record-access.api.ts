@@ -2,7 +2,6 @@ import { doctorWorkspaceRequest as request } from "./doctor-patient.api";
 import type {
   DirectoryPregnancyStatus,
   DirectoryResult,
-  RecordAccess,
   SharedRecordList,
   SharedRecordDetail,
   SharedRecordHistory,
@@ -30,17 +29,6 @@ export const searchPatientsApi = (
     signal,
   );
 };
-export const requestRecordAccessApi = (
-  id: number,
-  values: { purpose: string; submission_key: string },
-) =>
-  request<RecordAccess>(`${base(String(id))}/access-requests`, "POST", values);
-export const cancelRecordAccessApi = (id: number, accessId: number) =>
-  request<RecordAccess>(
-    `${base(String(id))}/access-requests/${accessId}/cancel`,
-    "POST",
-    {},
-  );
 export const getSharedRecordsApi = (
   id: string,
   page = 1,

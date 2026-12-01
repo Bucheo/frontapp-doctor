@@ -125,7 +125,7 @@ export default function RecordHistory({
         <PatientNavigation patient={patient} />
       ) : (
         <div className="mb-6 rounded-xl bg-[#EAF6F2] p-5 text-sm">
-          공유 검진 정정 이력 · 승인된 기간 내 읽기 전용 열람
+          산모 검진 정정 이력 · 의료진 읽기 전용 열람
         </div>
       )}
       <div className="mb-6 flex items-center justify-between gap-5">
