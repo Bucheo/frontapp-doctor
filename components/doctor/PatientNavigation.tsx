@@ -24,7 +24,7 @@ export function PatientNavigation({ patient }: { patient: DoctorPatient }) {
       <PageHeader
         backHref="/patients"
         title={`${patient.name} · 산모 상세`}
-        description={`${weekLabel(patient)}  ·  태명 ${patient.babyName}  ·  ${patient.id}`}
+        description={`${weekLabel(patient)}  ·  태명 ${patient.babyName || "미등록"}  ·  임신 ID ${patient.id}`}
         action={
           <>
             {patient.status === "ended" ? (
@@ -40,7 +40,7 @@ export function PatientNavigation({ patient }: { patient: DoctorPatient }) {
       />
       <nav
         aria-label="산모 상세 메뉴"
-        className="mb-7 flex items-center gap-7 border-b border-[#DDE7EC] text-sm"
+        className="mb-7 flex items-center gap-7 overflow-x-auto border-b border-[#DDE7EC] text-sm"
       >
         {[
           { key: "overview", label: "개요", href: base },

@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
     return (
         <html lang="ko" className={`${pretendard.variable} font-pretendard [scrollbar-gutter:stable]`}>
-            <body className="min-w-330 font-pretendard">
+            <body className="font-pretendard">
                 <DoctorProvider>{children}</DoctorProvider>
             </body>
         </html>

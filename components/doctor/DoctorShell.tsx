@@ -49,10 +49,12 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
           : "/dashboard";
   const title = pathname.startsWith("/directory")
     ? pathname.endsWith("/history")
-      ? "공유 검진 이력"
+      ? "검진 정정 이력"
       : pathname === "/directory"
         ? "산모 조회"
-        : "공유 검진 기록"
+        : pathname.includes("/records")
+          ? "검진 기록"
+          : "산모 상세"
     : pathname.includes("/appointments")
       ? "방문 일정"
       : pathname.includes("/records/") && pathname.endsWith("/edit")
@@ -82,8 +84,8 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
     );
 
   return (
-    <div className="grid min-h-screen min-w-330 grid-cols-[240px_minmax(0,1fr)] bg-[#F4F7F9] font-pretendard text-[#294451]">
-      <aside className="sticky top-0 flex h-screen flex-col bg-[#122E3D] px-5 py-7 text-white">
+    <div className="grid min-h-screen lg:grid-cols-[240px_minmax(0,1fr)] bg-[#F4F7F9] font-pretendard text-[#294451]">
+      <aside className="sticky top-0 hidden h-screen flex-col bg-[#122E3D] px-5 py-7 text-white lg:flex">
         <Link
           href="/dashboard"
           className="mb-12 flex items-center gap-2.5 px-3 text-[23px] font-bold tracking-wide"
@@ -159,7 +161,7 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
         </div>
       </aside>
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex  items-center justify-between border-b border-[#E6EDF0] bg-white/95 px-8 backdrop-blur-sm">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[#E6EDF0] bg-white/95 px-4 sm:px-8 backdrop-blur-sm">
           <div className="flex items-center gap-2 text-xs text-[#9BAAB3]">
             <span>NESTEP</span>
             <ChevronRight size={12} />
@@ -177,7 +179,29 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
             </Link>
           </div>
         </header>
-        <main className="mx-auto  px-8 pb-14 pt-8">
+        <nav
+          aria-label="작은 화면 의료진 메뉴"
+          className="flex gap-5 overflow-x-auto border-b border-[#E6EDF0] bg-white px-4 py-4 text-xs lg:hidden"
+        >
+          {links.map(({ label, href }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active === href ? "page" : undefined}
+              className={`shrink-0 ${active === href ? "font-semibold text-[#168B86]" : "text-[#63808C]"}`}
+            >
+              {label}
+            </Link>
+          ))}
+          <button
+            type="button"
+            onClick={logout}
+            className="shrink-0 text-[#63808C]"
+          >
+            로그아웃
+          </button>
+        </nav>
+        <main className="mx-auto px-4 pb-14 pt-8 sm:px-8">
           {loadError && (
             <div
               role="alert"

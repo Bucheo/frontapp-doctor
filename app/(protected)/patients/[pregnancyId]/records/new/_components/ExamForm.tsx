@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Save } from "lucide-react";
+import { CalendarDays, Save } from "lucide-react";
 import { useDoctor } from "@/components/doctor/DoctorProvider";
 import {
   PatientNavigation,
@@ -12,6 +12,7 @@ import {
   Button,
   Card,
   EmptyState,
+  Field,
   inputClass,
   LinkButton,
 } from "@/components/doctor/DoctorUI";
@@ -22,36 +23,8 @@ import {
 } from "@/api/doctor/doctor-record.api";
 import type {
   FeatureSchemaDTO,
-  FeatureSpec,
+  DoctorRecordCreateDTO,
 } from "@/types/doctor/doctor-record.type";
-
-function FeatureInput({ spec }: { spec: FeatureSpec }) {
-  return (
-    <div>
-      <label
-        htmlFor={`feature-${spec.key}`}
-        className="mb-2 block text-sm font-medium text-[#58727F]"
-      >
-        {spec.label}
-        <span className="ml-2 font-normal text-[#8A9EA9]">{spec.unit}</span>
-      </label>
-      <input
-        id={`feature-${spec.key}`}
-        name={spec.key}
-        type="number"
-        min={spec.minimum}
-        max={spec.maximum}
-        step={spec.step}
-        disabled={!spec.enabled}
-        placeholder={spec.enabled ? "미입력" : "정의 확정 후 입력"}
-        className={inputClass}
-      />
-      {!spec.enabled && (
-        <p className="mt-2 text-xs leading-5 text-[#879BA6]">{spec.note}</p>
-      )}
-    </div>
-  );
-}
 
 export default function ExamForm({ pregnancyId }: { pregnancyId: string }) {
   const { state, notify } = useDoctor();
@@ -60,11 +33,11 @@ export default function ExamForm({ pregnancyId }: { pregnancyId: string }) {
   const [schema, setSchema] = useState<FeatureSchemaDTO | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [includeAppointment, setIncludeAppointment] = useState(false);
   const lock = useRef(false);
   const lastSubmission = useRef<{ fingerprint: string; key: string } | null>(
     null,
   );
-
   useEffect(() => {
     const controller = new AbortController();
     getFeatureSchemaApi(controller.signal)
@@ -84,20 +57,47 @@ export default function ExamForm({ pregnancyId }: { pregnancyId: string }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!schema || !patient || busy || lock.current) return;
+    if (!schema || !patient || lock.current) return;
     const data = new FormData(event.currentTarget);
-    const features: Record<string, number | null> = {};
-    for (const spec of schema.features) {
-      const raw = String(data.get(spec.key) ?? "").trim();
-      features[spec.key] = spec.enabled && raw !== "" ? Number(raw) : null;
+    const bloodPressure = String(data.get("blood_pressure") ?? "").trim();
+    const match = bloodPressure.match(
+      /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/,
+    );
+    if (bloodPressure && !match) {
+      setError("혈압은 112/72 형식으로 입력해 주세요.");
+      return;
+    }
+    const notes = String(data.get("notes") ?? "").trim();
+    if (!notes) {
+      setError("검진 내용을 입력해 주세요.");
+      return;
+    }
+    const weight = String(data.get("weight") ?? "").trim();
+    let nextAppointment: DoctorRecordCreateDTO["next_appointment"] = null;
+    if (includeAppointment) {
+      const date = new Date(String(data.get("scheduled_at")));
+      if (!Number.isFinite(date.getTime()) || date.getTime() <= Date.now()) {
+        setError("다음 방문 일시는 현재보다 이후로 선택해 주세요.");
+        return;
+      }
+      nextAppointment = {
+        scheduled_at: date.toISOString(),
+        title: String(data.get("appointment_title")).trim(),
+        memo: String(data.get("appointment_memo") ?? "").trim(),
+      };
     }
     const values = {
       visit_date: String(data.get("visit_date")),
       title: String(data.get("title")).trim(),
-      notes: String(data.get("notes") ?? "").trim(),
+      notes,
       test_results: String(data.get("test_results") ?? "").trim(),
       feature_schema_version: schema.version,
-      features,
+      features: {
+        systolic_bp_mmhg: match ? Number(match[1]) : null,
+        diastolic_bp_mmhg: match ? Number(match[2]) : null,
+        maternal_weight_kg: weight ? Number(weight) : null,
+      },
+      next_appointment: nextAppointment,
     };
     const fingerprint = JSON.stringify(values);
     if (lastSubmission.current?.fingerprint !== fingerprint)
@@ -110,7 +110,11 @@ export default function ExamForm({ pregnancyId }: { pregnancyId: string }) {
         ...values,
         submission_key: lastSubmission.current.key,
       });
-      notify("검진 기록을 저장했습니다. 예측 모델은 아직 연결되지 않았습니다.");
+      notify(
+        includeAppointment
+          ? "검진 기록과 다음 방문 일정을 저장했습니다."
+          : "검진 기록을 저장했습니다.",
+      );
       router.push(`/patients/${pregnancyId}/records`);
     } catch (cause) {
       setError(
@@ -121,7 +125,6 @@ export default function ExamForm({ pregnancyId }: { pregnancyId: string }) {
       lock.current = false;
     }
   }
-
   if (!patient) return <PatientUnavailable />;
   if (patient.status === "ended")
     return (
@@ -130,62 +133,26 @@ export default function ExamForm({ pregnancyId }: { pregnancyId: string }) {
         <Card>
           <EmptyState
             title="관리가 종료된 임신입니다"
-            description="기록 조회만 가능하며 새 검진을 입력할 수 없습니다."
+            description="이 임신의 기존 검진 기록을 조회할 수 있습니다."
           />
         </Card>
       </>
     );
-  const groups = schema
-    ? [
-        {
-          title: "공통 측정값",
-          specs: schema.features.filter(
-            (f) => f.enabled && f.groups.length > 1,
-          ),
-        },
-        {
-          title: "산모 건강 입력 후보",
-          specs: schema.features.filter(
-            (f) =>
-              f.enabled &&
-              f.groups.length === 1 &&
-              f.groups.includes("MATERNAL"),
-          ),
-        },
-        {
-          title: "조산 위험 입력 후보",
-          specs: schema.features.filter(
-            (f) =>
-              f.enabled &&
-              f.groups.length === 1 &&
-              f.groups.includes("PRETERM"),
-          ),
-        },
-      ]
-    : [];
-
   return (
     <>
       <PatientNavigation patient={patient} />
       <form
         onSubmit={submit}
-        className="grid grid-cols-[minmax(0,1fr)_300px] items-start gap-6"
+        className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_280px]"
       >
         <div className="space-y-6">
           <Card
             title="새 검진 기록"
-            description="검진값을 입력하고 당시의 관찰 내용을 기록합니다. 빈 항목은 미입력으로 보관합니다."
+            description="검진 결과와 다음 방문 계획을 한 번에 남깁니다."
           >
-            <fieldset disabled={busy} className="grid grid-cols-2 gap-5">
-              <div>
-                <label
-                  htmlFor="visit_date"
-                  className="mb-2 block text-sm font-medium"
-                >
-                  검진일 *
-                </label>
+            <fieldset disabled={busy} className="grid gap-5 sm:grid-cols-2">
+              <Field label="검진일 *">
                 <input
-                  id="visit_date"
                   name="visit_date"
                   type="date"
                   required
@@ -193,88 +160,114 @@ export default function ExamForm({ pregnancyId }: { pregnancyId: string }) {
                   max={todayKST()}
                   className={inputClass}
                 />
-              </div>
-              <div>
-                <label
-                  htmlFor="title"
-                  className="mb-2 block text-sm font-medium"
-                >
-                  검진명 *
-                </label>
+              </Field>
+              <Field label="검진명 *">
                 <input
-                  id="title"
                   name="title"
                   required
                   maxLength={100}
                   placeholder="예: 정기 산전 검진"
                   className={inputClass}
                 />
+              </Field>
+              <Field label="혈압 (mmHg)">
+                <input
+                  name="blood_pressure"
+                  inputMode="text"
+                  placeholder="예: 112/72"
+                  className={inputClass}
+                />
+              </Field>
+              <Field label="체중 (kg)">
+                <input
+                  name="weight"
+                  type="number"
+                  min={0}
+                  max={500}
+                  step={0.1}
+                  placeholder="예: 63.2"
+                  className={inputClass}
+                />
+              </Field>
+              <div className="sm:col-span-2">
+                <Field label="검진 내용 *">
+                  <textarea
+                    name="notes"
+                    required
+                    maxLength={10000}
+                    rows={5}
+                    placeholder="검진 내용과 관찰 사항을 기록해 주세요."
+                    className={inputClass}
+                  />
+                </Field>
+              </div>
+              <div className="sm:col-span-2">
+                <Field label="검사 결과">
+                  <textarea
+                    name="test_results"
+                    maxLength={10000}
+                    rows={4}
+                    placeholder="검사 항목과 결과를 입력해 주세요."
+                    className={inputClass}
+                  />
+                </Field>
               </div>
             </fieldset>
           </Card>
+          <Card
+            title="다음 방문 일정"
+            action={<CalendarDays size={18} className="text-[#80A8AA]" />}
+          >
+            <fieldset disabled={busy}>
+              <label className="flex items-center gap-3 text-sm text-[#49616E]">
+                <input
+                  type="checkbox"
+                  checked={includeAppointment}
+                  onChange={(event) =>
+                    setIncludeAppointment(event.target.checked)
+                  }
+                  className="size-4 accent-[#168B86]"
+                />
+                다음 검진 일정도 함께 등록하기
+              </label>
+              {includeAppointment && (
+                <div className="mt-5 grid gap-5 sm:grid-cols-2">
+                  <Field label="방문 일시 *">
+                    <input
+                      name="scheduled_at"
+                      type="datetime-local"
+                      required
+                      className={inputClass}
+                    />
+                  </Field>
+                  <Field label="방문 내용 *">
+                    <input
+                      name="appointment_title"
+                      required
+                      maxLength={200}
+                      defaultValue="정기 산전 검진"
+                      className={inputClass}
+                    />
+                  </Field>
+                  <div className="sm:col-span-2">
+                    <Field label="일정 메모">
+                      <textarea
+                        name="appointment_memo"
+                        maxLength={2000}
+                        rows={2}
+                        className={inputClass}
+                      />
+                    </Field>
+                  </div>
+                </div>
+              )}
+            </fieldset>
+          </Card>
           {!schema && !error && (
-            <p role="status" className="p-8 text-sm text-[#8297A2]">
-              입력 항목을 확인하고 있습니다.
+            <p role="status" className="text-sm text-[#8297A2]">
+              입력 정보를 확인하고 있습니다.
             </p>
           )}
-          {groups.map((group) => (
-            <Card key={group.title} title={group.title}>
-              <fieldset
-                disabled={busy}
-                className="grid grid-cols-2 gap-x-6 gap-y-5"
-              >
-                {group.specs.map((spec) => (
-                  <FeatureInput key={spec.key} spec={spec} />
-                ))}
-              </fieldset>
-            </Card>
-          ))}
-          {schema && (
-            <details className="rounded-2xl border border-[#DFE8EC] bg-white p-6">
-              <summary className="cursor-pointer font-semibold text-[#58727F]">
-                분류 항목 · 입력 보류
-              </summary>
-              <p className="mt-3 text-sm leading-6 text-[#879BA6]">
-                소변 단백과 부종의 원자료 코드 정의를 확인한 후 입력 방식을
-                정합니다. 현재는 정상 또는 0으로 간주하지 않습니다.
-              </p>
-              <div className="mt-5 grid grid-cols-2 gap-5">
-                {schema.features
-                  .filter((spec) => !spec.enabled)
-                  .map((spec) => (
-                    <FeatureInput key={spec.key} spec={spec} />
-                  ))}
-              </div>
-            </details>
-          )}
-          <Card title="검진 내용과 의료진 메모">
-            <label htmlFor="notes" className="mb-2 block text-sm font-medium">
-              검진 내용·관찰 사항
-            </label>
-            <textarea
-              id="notes"
-              name="notes"
-              rows={5}
-              maxLength={10000}
-              disabled={busy}
-              className={inputClass}
-              placeholder="관찰 내용과 진료 메모를 입력해 주세요."
-            />
-            <label
-              htmlFor="test_results"
-              className="mt-5 mb-2 block text-sm font-medium"
-            >
-              검사 결과
-            </label>
-            <textarea
-              id="test_results"
-              name="test_results"
-              rows={3}
-              maxLength={10000}
-              disabled={busy}
-              className={inputClass}
-            />
-          </Card>
           {error && (
             <p
               role="alert"
@@ -293,30 +286,15 @@ export default function ExamForm({ pregnancyId }: { pregnancyId: string }) {
             </Button>
           </div>
         </div>
-        <aside className="space-y-6">
-          <Card title="입력과 예측">
-            <p className="text-sm leading-7 text-[#7B929E]">
-              현재는 검진값과 메모를 저장합니다. 데이터와 모델이 정해지면 이
-              기록을 바탕으로 예측 결과와 항목별 기여도를 연결합니다.
+        <aside>
+          <Card title="기록과 예측 연결">
+            <p className="text-sm leading-7 text-[#6F8793]">
+              저장한 검진 기록을 기준으로 모델의 예측 결과와 항목별 기여도를
+              연결합니다.
             </p>
-            <p className="mt-5 rounded-xl bg-[#F1F6F8] p-4 text-sm text-[#58727F]">
-              모델 미연결 · 점수 생성 안 함
+            <p className="mt-5 rounded-xl bg-[#F3F0FB] p-4 text-xs leading-6 text-[#8E7EB7]">
+              모델 미연결 · 예측 결과 대기
             </p>
-            <p className="mt-4 text-xs leading-6 text-[#879BA6]">
-              입력 항목은 잠정 구성입니다. 측정하지 않은 값은 추정해서 채우지
-              마세요.
-            </p>
-          </Card>
-          <Card title="다음 방문 일정">
-            <p className="text-sm leading-7 text-[#879BA6]">
-              검진 기록과 방문 일정은 각각 저장합니다.
-            </p>
-            <a
-              href={`/patients/${pregnancyId}/appointments`}
-              className="mt-4 inline-block text-sm font-semibold text-[#168B86]"
-            >
-              방문 일정 관리 →
-            </a>
           </Card>
         </aside>
       </form>
