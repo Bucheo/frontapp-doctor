@@ -14,7 +14,9 @@ export function predictionValue(prediction?: RiskPredictionDTO) {
       : prediction.output_kind === "RISK_INDEX"
         ? prediction.score_0_100
         : null;
-  return value != null && Number.isFinite(value) ? value : null;
+  return value != null && Number.isFinite(value) && value >= 0 && value <= 100
+    ? value
+    : null;
 }
 
 export default function RiskGraph({
@@ -70,8 +72,7 @@ export default function RiskGraph({
             아직 예측된 결과가 없습니다
           </p>
           <p className="mt-3 text-sm text-[#879BA6]">
-            모델 연결 후 검진별 결과를 표시합니다. 입력값과 변화는 아래에서
-            확인할 수 있습니다.
+            모델 연결 후 검진별 확률 또는 점수의 변화를 표시합니다.
           </p>
         </div>
       ) : (
@@ -118,6 +119,16 @@ export default function RiskGraph({
                 stroke="#168B86"
                 strokeWidth="3"
               />
+              <text
+                x={p.x}
+                y={p.y - 14}
+                textAnchor="middle"
+                fontSize="13"
+                fill="#168B86"
+              >
+                {predictionValue(p.run)?.toFixed(1)}
+                {p.run?.output_kind === "PROBABILITY" ? "%" : ""}
+              </text>
               <text
                 x={p.x}
                 y="200"
