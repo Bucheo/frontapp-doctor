@@ -12,11 +12,14 @@ export interface RecordAccess {
   expires_at: string | null;
   revoked_at: string | null;
 }
+export type DirectoryPregnancyStatus = "active" | "ended";
+
 export interface DirectoryResult {
   items: {
     pregnancy_id: number;
     mother_name: string;
     managed: boolean;
+    pregnancy_status: DirectoryPregnancyStatus | null;
     access: RecordAccess | null;
   }[];
   total: number;

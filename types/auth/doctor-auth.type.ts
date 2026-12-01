@@ -35,6 +35,5 @@ export interface DoctorHospitalDTO {
     id: number;
     hospital_name: string;
     hospital_address: string;
-    department_name: string;
-    obgyn_specialist_count: number;
+    obgyn_specialist_count: number | null;
 }
