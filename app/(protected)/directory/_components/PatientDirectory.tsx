@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { doctorDate } from "@/lib/doctor";
 import { useEffect, useState, type FormEvent } from "react";
 import { searchPatientsApi } from "@/api/doctor/record-access.api";
 import {
@@ -138,8 +139,7 @@ export default function PatientDirectory() {
           </div>
         </form>
         <p className="mt-4 text-xs leading-6 text-[#63808C]">
-          이름은 정확히 일치해야 합니다. 의료진은 모든 산모의 검진 기록을
-          바로 열람할 수 있습니다.
+          이름은 정확히 일치해야 합니다. 자세히 보기에서 임신 정보와 전체 검진 기록을 확인할 수 있습니다.
         </p>
       </Card>
       {actionError && (
@@ -206,21 +206,27 @@ export default function PatientDirectory() {
                           </Badge>
                         )}
                       </h3>
+                      <dl className="mt-4 grid grid-cols-2 gap-x-8 gap-y-3 text-sm lg:grid-cols-4">
+                        {[
+                          ["임신 주수", row.weeks === null ? "기록 없음" : `${row.weeks}주 ${row.days}일`],
+                          ["출산 예정일", row.due_date ? doctorDate(row.due_date) : "미등록"],
+                          ["태명", row.baby_names.join(", ") || "미등록"],
+                          ["최근 검진", row.last_visited_at ? doctorDate(row.last_visited_at) : "기록 없음"],
+                        ].map(([label, value]) => (
+                          <div key={label}>
+                            <dt className="text-xs text-[#8297A2]">{label}</dt>
+                            <dd className="mt-1 text-[#49616E]">{value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                      <p className="mt-3 text-xs text-[#8297A2]">검진 기록 {row.record_count}건</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-3 sm:justify-end">
-                      {row.managed && (
-                        <Link
-                          href={`/patients/${row.pregnancy_id}`}
-                          className="text-sm text-[#168B86]"
-                        >
-                          담당 관리
-                        </Link>
-                      )}
                       <Link
                         href={`/directory/${row.pregnancy_id}`}
-                        className="rounded-xl bg-[#168B86] px-5 py-3 text-sm font-semibold text-white"
+                        className="rounded-xl border border-[#CBE2DF] px-5 py-3 text-sm font-semibold text-[#168B86] hover:bg-[#EDF7F5]"
                       >
-                        검진 기록 보기
+                        자세히 보기
                       </Link>
                     </div>
                   </div>

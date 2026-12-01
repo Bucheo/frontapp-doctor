@@ -2,6 +2,7 @@ import { doctorWorkspaceRequest as request } from "./doctor-patient.api";
 import type {
   DirectoryPregnancyStatus,
   DirectoryResult,
+  DirectoryOverview,
   SharedRecordList,
   SharedRecordDetail,
   SharedRecordHistory,
@@ -63,3 +64,6 @@ export const getSharedHistoryApi = (
     undefined,
     signal,
   );
+
+export const getDirectoryOverviewApi = (id: string, signal?: AbortSignal) =>
+  request<DirectoryOverview>(`${base(id)}/overview`, "GET", undefined, signal);
