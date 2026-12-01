@@ -1,5 +1,6 @@
 import { doctorWorkspaceRequest as request } from "./doctor-patient.api";
 import type {
+  DirectoryPregnancyStatus,
   DirectoryResult,
   RecordAccess,
   SharedRecordList,
@@ -8,16 +9,27 @@ import type {
 } from "@/types/doctor/record-access.type";
 const base = (id: string) => `/directory/${encodeURIComponent(id)}`;
 export const searchPatientsApi = (
-  query: string,
-  page = 1,
+  {
+    query,
+    pregnancyStatus,
+    page,
+  }: {
+    query: string;
+    pregnancyStatus: DirectoryPregnancyStatus | "";
+    page: number;
+  },
   signal?: AbortSignal,
-) =>
-  request<DirectoryResult>(
-    `/directory?query=${encodeURIComponent(query)}&page=${page}`,
+) => {
+  const params = new URLSearchParams({ page: String(page), page_size: "10" });
+  if (query) params.set("query", query);
+  if (pregnancyStatus) params.set("pregnancy_status", pregnancyStatus);
+  return request<DirectoryResult>(
+    `/directory?${params}`,
     "GET",
     undefined,
     signal,
   );
+};
 export const requestRecordAccessApi = (
   id: number,
   values: { purpose: string; submission_key: string },
