@@ -87,7 +87,7 @@ export default function DirectoryOverview({
               href={`/patients/${pregnancyId}/records/new`}
               className="rounded-xl bg-[#168B86] px-5 py-3 text-sm font-semibold text-white"
             >
-              검진·일정 입력
+              검진 입력
             </Link>
           ) : (
             <Badge tone="neutral">열람 전용</Badge>

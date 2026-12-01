@@ -24,7 +24,7 @@ export function PatientNavigation({ patient }: { patient: DoctorPatient }) {
       <PageHeader
         backHref="/patients"
         title={`${patient.name} · 산모 상세`}
-        description={`${weekLabel(patient)}  ·  태명 ${patient.babyName}  ·  ${patient.id}`}
+        description={`${weekLabel(patient)}  ·  태명 ${patient.babyName || "미등록"}  ·  임신 ID ${patient.id}`}
         action={
           <>
             {patient.status === "ended" ? (

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import TodayAppointments from "./TodayAppointments";
+import RecentRecords from "./RecentRecords";
 import { ArrowRight, Link2, UsersRound } from "lucide-react";
 import { useDoctor } from "@/components/doctor/DoctorProvider";
 import {
@@ -29,7 +30,7 @@ export default function Dashboard() {
           </LinkButton>
         }
       />
-      <div className="mb-7 grid grid-cols-2 gap-6">
+      <div className="mb-7 grid gap-6 sm:grid-cols-2">
         {[
           {
             label: "관리 중인 산모",
@@ -61,7 +62,7 @@ export default function Dashboard() {
           </section>
         ))}
       </div>
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid gap-6 lg:grid-cols-2">
         <Card
           title="담당 산모"
           action={
@@ -115,12 +116,7 @@ export default function Dashboard() {
           </div>
         </Card>
         <TodayAppointments />
-        <Card title="검진 기록">
-          <EmptyState
-            title="담당 산모별 검진 기록"
-            description="담당 산모를 선택하면 저장한 검진값과 원본 메모를 확인할 수 있습니다."
-          />
-        </Card>
+        <RecentRecords />
       </div>
     </>
   );
