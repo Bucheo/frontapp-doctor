@@ -15,21 +15,24 @@ export interface RecordAccess {
 export type DirectoryPregnancyStatus = "active" | "ended";
 
 export interface DirectoryPatient {
-    pregnancy_id: number;
-    mother_name: string;
-    managed: boolean;
-    pregnancy_status: DirectoryPregnancyStatus;
-    access: RecordAccess | null;
-    baby_names: string[];
-    weeks: number | null;
-    days: number | null;
-    due_date: string | null;
-    ended_on: string | null;
-    last_visited_at: string | null;
-    record_count: number;
+  pregnancy_id: number;
+  mother_name: string;
+  managed: boolean;
+  pregnancy_status: DirectoryPregnancyStatus;
+  access: RecordAccess | null;
+  baby_names: string[];
+  weeks: number | null;
+  days: number | null;
+  due_date: string | null;
+  ended_on: string | null;
+  last_visited_at: string | null;
+  record_count: number;
 }
 export interface DirectoryOverview {
-  patient: Omit<DirectoryPatient, "last_visited_at" | "record_count" | "access"> & { mother_phone: string };
+  patient: Omit<
+    DirectoryPatient,
+    "last_visited_at" | "record_count" | "access"
+  > & { mother_phone: string };
   latest_record: DoctorRecordDTO | null;
   next_appointment: { scheduled_at: string; title: string } | null;
 }
