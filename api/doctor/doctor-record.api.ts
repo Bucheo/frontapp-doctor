@@ -17,6 +17,17 @@ export const getFeatureSchemaApi = (signal?: AbortSignal) =>
     undefined,
     signal,
   );
+export const getRecentRecordsApi = (signal?: AbortSignal) =>
+  doctorWorkspaceRequest<{
+    limit: number;
+    items: {
+      id: number;
+      pregnancy_id: number;
+      title: string;
+      visited_at: string;
+      mother_name: string;
+    }[];
+  }>("/recent-records", "GET", undefined, signal);
 export const getDoctorRecordsApi = (
   pregnancyId: string,
   signal?: AbortSignal,

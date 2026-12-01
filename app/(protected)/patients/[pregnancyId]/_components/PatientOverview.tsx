@@ -15,7 +15,12 @@ import {
 } from "@/lib/doctor";
 import usePatientRecords from "./usePatientRecords";
 import NextAppointment from "./NextAppointment";
-import SharedPatientInfo from "./SharedPatientInfo";
+import {
+  usePatientContext,
+  PatientSymptoms,
+  PatientContacts,
+} from "./SharedPatientInfo";
+import { CalendarDays, Clock3, FileText } from "lucide-react";
 
 export default function PatientOverview({
   pregnancyId,
@@ -23,6 +28,7 @@ export default function PatientOverview({
   pregnancyId: string;
 }) {
   const { state } = useDoctor();
+  const context = usePatientContext(pregnancyId);
   const patient = findDoctorPatient(state, pregnancyId);
   const { records, loading, error, refresh } = usePatientRecords(
     pregnancyId,
@@ -33,7 +39,7 @@ export default function PatientOverview({
   return (
     <>
       <PatientNavigation patient={patient} />
-      <div className="mb-6 grid grid-cols-3 gap-5">
+      <div className="mb-6 grid gap-5 sm:grid-cols-3">
         {[
           {
             label:
@@ -41,10 +47,16 @@ export default function PatientOverview({
                 ? "종료일 기준 주수"
                 : "현재 임신 주수",
             value: weekLabel(patient),
+            icon: Clock3,
           },
-          { label: "출산 예정일", value: doctorDate(patient.dueDate) },
+          {
+            label: "출산 예정일",
+            value: doctorDate(patient.dueDate),
+            icon: CalendarDays,
+          },
           {
             label: "최근 검진",
+            icon: FileText,
             value: loading
               ? "확인 중"
               : error
@@ -53,15 +65,20 @@ export default function PatientOverview({
                   ? doctorDate(latest.visited_at)
                   : "기록 없음",
           },
-        ].map((item) => (
+        ].map(({ label, value, icon: Icon }) => (
           <section
-            key={item.label}
-            className="rounded-2xl border border-[#E0E8EC] bg-white p-6"
+            key={label}
+            className="flex items-center gap-4 rounded-2xl border border-[#E0E8EC] bg-white p-6"
           >
-            <p className="text-xs text-[#879BA6]">{item.label}</p>
-            <p className="mt-3 text-xl font-semibold text-[#35525F]">
-              {item.value}
-            </p>
+            <span className="rounded-xl bg-[#F0F6F6] p-3 text-[#80A8AA]">
+              <Icon size={20} />
+            </span>
+            <div>
+              <p className="text-xs text-[#879BA6]">{label}</p>
+              <p className="mt-3 text-xl font-semibold text-[#35525F]">
+                {value}
+              </p>
+            </div>
           </section>
         ))}
       </div>
@@ -76,8 +93,9 @@ export default function PatientOverview({
           </button>
         </div>
       )}
-      <div className="grid grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)] items-start gap-6">
+      <div className="grid xl:grid-cols-[minmax(0,1.7fr)_minmax(280px,1fr)] items-start gap-6">
         <div className="space-y-6">
+          <PatientSymptoms context={context} />
           <Card
             title="최근 검진 기록"
             action={
@@ -127,9 +145,10 @@ export default function PatientOverview({
               )
             )}
           </Card>
-          <SharedPatientInfo key={patient.id} patient={patient} />
+          <PatientContacts context={context} patient={patient} />
         </div>
         <div className="space-y-6">
+          <NextAppointment pregnancyId={pregnancyId} />
           <Card title="입력값·위험 분석">
             <p className="text-sm leading-7 text-[#6F8793]">
               검진 날짜를 선택해 측정값과 이전 검진 대비 변화를 확인하고 의료진
@@ -145,7 +164,6 @@ export default function PatientOverview({
               위험 분석 열기
             </Link>
           </Card>
-          <NextAppointment pregnancyId={pregnancyId} />
           <Card title="연결 및 관리 상태">
             <p className="text-sm text-[#6F8793]">
               산모 요청 · 의료진 수락 완료

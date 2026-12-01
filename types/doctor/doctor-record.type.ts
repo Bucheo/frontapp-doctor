@@ -26,6 +26,11 @@ export interface DoctorRecordCreateDTO {
   test_results: string;
   feature_schema_version: string;
   features: Record<string, number | null>;
+  next_appointment?: {
+    scheduled_at: string;
+    title: string;
+    memo: string;
+  } | null;
 }
 
 export interface FeatureContributionDTO {
@@ -76,7 +81,10 @@ export interface DoctorRecordDTO {
   reviews: RiskReviewDTO[];
 }
 
-export interface DoctorRecordCorrectionDTO extends DoctorRecordCreateDTO {
+export interface DoctorRecordCorrectionDTO extends Omit<
+  DoctorRecordCreateDTO,
+  "next_appointment"
+> {
   expected_record_version: number;
   correction_reason: string;
 }
