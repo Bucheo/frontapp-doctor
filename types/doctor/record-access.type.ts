@@ -19,7 +19,7 @@ export interface DirectoryResult {
     pregnancy_id: number;
     mother_name: string;
     managed: boolean;
-    pregnancy_status: DirectoryPregnancyStatus | null;
+    pregnancy_status: DirectoryPregnancyStatus;
     access: RecordAccess | null;
   }[];
   total: number;

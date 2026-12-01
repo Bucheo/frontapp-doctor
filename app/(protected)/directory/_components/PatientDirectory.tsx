@@ -169,7 +169,7 @@ export default function PatientDirectory() {
     <>
       <PageHeader
         title="산모 조회"
-        description="병원 구분 없이 산모를 검색하고, 산모의 승인을 받아 검진 기록을 읽기 전용으로 열람합니다."
+        description="앱에 등록된 임신을 최신순으로 조회합니다. 이름 또는 임신 ID와 임신 상태로 검색할 수 있습니다."
       />
       <Card title="산모 검색">
         <form
@@ -215,8 +215,8 @@ export default function PatientDirectory() {
           </div>
         </form>
         <p className="mt-4 text-xs leading-6 text-[#63808C]">
-          이름은 정확히 일치해야 합니다. 임신 상태는 담당 중이거나 열람 승인이
-          유효한 임신에 표시됩니다.
+          이름은 정확히 일치해야 합니다. 담당으로 연결된 산모는 담당 관리에서
+          검진을 확인하고, 다른 산모의 검진 기록은 열람 승인을 받아 확인합니다.
         </p>
       </Card>
       {actionError && (
@@ -243,16 +243,16 @@ export default function PatientDirectory() {
           </Card>
         ) : current.data.items.length === 0 ? (
           <EmptyState
-            title={filtered ? "검색 결과가 없습니다" : "최근 산모 기록이 없습니다"}
+            title={filtered ? "검색 결과가 없습니다" : "등록된 임신이 없습니다"}
             description={
               filtered
                 ? "검색어와 임신 상태를 확인해 주세요."
-                : "담당 산모와 열람 승인을 받은 임신이 여기에 표시됩니다. 이름 또는 임신 ID로 다른 산모를 찾을 수 있습니다."
+                : "산모가 임신 정보를 등록하면 여기에 표시됩니다."
             }
           />
         ) : (
           <Card
-            title={filtered ? "검색 결과" : "최근 산모 기록"}
+            title={filtered ? "검색 결과" : "등록된 임신"}
             description={`${filtered ? "" : "임신 등록 최신순 · "}총 ${current.data.total.toLocaleString("ko-KR")}건`}
             action={
               <Button
