@@ -40,7 +40,7 @@ export function PatientNavigation({ patient }: { patient: DoctorPatient }) {
       />
       <nav
         aria-label="산모 상세 메뉴"
-        className="mb-7 flex items-center gap-7 border-b border-[#DDE7EC] text-sm"
+        className="mb-7 flex items-center gap-7 overflow-x-auto border-b border-[#DDE7EC] text-sm"
       >
         {[
           { key: "overview", label: "개요", href: base },

@@ -98,7 +98,7 @@ function RecordDetails({
         {doctorDate(record.visited_at)} · 작성 의료진 {current.data.author_name}{" "}
         · 등록 병원 {current.data.author_hospital}
       </p>
-      <dl className="mt-6 grid grid-cols-3 gap-5">
+      <dl className="mt-6 grid grid-cols-2 gap-5 sm:grid-cols-3">
         {Object.entries(record.feature_values).map(([key, value]) => (
           <div key={key}>
             <dt className="text-xs text-[#8297A2]">
@@ -261,7 +261,7 @@ export default function SharedClinicalRecords({
                 />
               </Card>
             ) : (
-              <div className="grid grid-cols-[280px_minmax(0,1fr)] items-start gap-6">
+              <div className="grid items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
                 <nav
                   aria-label="검진 선택"
                   className="overflow-hidden rounded-2xl border border-[#E0E8EC] bg-white"
