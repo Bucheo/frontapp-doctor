@@ -68,7 +68,7 @@ export default function HospitalSelect({ name, selectedId, onChange, inputClass,
                 className="block w-full rounded-lg p-3 text-left hover:bg-[#F1F7FA] focus-visible:outline-2 focus-visible:outline-[#168B86]">
                 <span className="block text-sm font-medium">{hospital.hospital_name}</span>
                 <span className="mt-1 block text-xs leading-5 text-[#879FA7]">{hospital.hospital_address}</span>
-                <span className="mt-1 block text-xs text-[#638D86]">{hospital.department_name} · 전문의 신고 {hospital.obgyn_specialist_count}명</span>
+                <span className="mt-1 block text-xs text-[#638D86]">{hospital.obgyn_specialist_count === null ? "의료기관 등록 목록" : `산부인과 전문의 신고 ${hospital.obgyn_specialist_count}명`}</span>
             </button>)}
             {items.length === 30 && <p className="border-t border-[#E6ECEE] p-3 text-xs text-[#879FA7]">검색 결과가 많습니다. 지역이나 병원명을 더 입력해 주세요.</p>}
         </div>}
