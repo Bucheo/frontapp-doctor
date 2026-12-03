@@ -60,6 +60,8 @@ export const logoutDoctorApi = async (): Promise<ApiResponseDTO> => {
     return request("/logout", "POST");
 };
 
+export const withdrawDoctorApi = (): Promise<ApiResponseDTO> => request("/withdraw", "POST");
+
 export const getDoctorApplicationApi = (signal?: AbortSignal): Promise<ApiResponseDTO<DoctorApplicationContextDTO>> => request("/application", "GET", signal);
 
 export const searchDoctorHospitalsApi = (query: string, signal?: AbortSignal): Promise<ApiResponseDTO<DoctorHospitalDTO[]>> => request(`/hospitals?query=${encodeURIComponent(query)}`, "GET", signal);

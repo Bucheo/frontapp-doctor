@@ -14,6 +14,12 @@ export default function useAppointments(
   size = 20,
 ) {
   const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    if (!enabled) return;
+    const refreshOnFocus = () => setRevision((value) => value + 1);
+    window.addEventListener("focus", refreshOnFocus);
+    return () => window.removeEventListener("focus", refreshOnFocus);
+  }, [enabled]);
   const key = `${id}:${scope}:${page}:${size}:${revision}`;
   const [result, setResult] = useState<{
     key: string;
