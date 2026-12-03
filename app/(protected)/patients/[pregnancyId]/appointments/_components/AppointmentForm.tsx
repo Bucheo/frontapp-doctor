@@ -23,9 +23,10 @@ export default function AppointmentForm({
   readOnly: boolean;
   onBusy: (value: boolean) => void;
 }) {
-  const [date, setDate] = useState(
-    appointment ? appointmentInput(appointment.scheduled_at) : "",
-  );
+  const initialDate = appointment ? appointmentInput(appointment.scheduled_at) : "";
+  const [date, setDate] = useState(initialDate.slice(0, 10));
+  const [time, setTime] = useState(initialDate.slice(11, 16));
+  const maternalVisit = appointment?.created_by_mother === true;
   const [title, setTitle] = useState(appointment?.title ?? "");
   const [memo, setMemo] = useState(appointment?.memo ?? "");
   const [busy, setBusy] = useState(false);
@@ -35,8 +36,8 @@ export default function AppointmentForm({
   async function save(event: FormEvent) {
     event.preventDefault();
     if (submitting.current || readOnly) return;
-    const scheduled_at = `${date}:00+09:00`;
-    if (!date || new Date(scheduled_at).getTime() <= Date.now()) {
+    const scheduled_at = maternalVisit && appointment ? appointment.scheduled_at : `${date}T${time}:00+09:00`;
+    if (!maternalVisit && (!date || !time || new Date(scheduled_at).getTime() <= Date.now())) {
       setError("한국 시간 기준 현재보다 이후의 방문 일시를 선택해 주세요.");
       return;
     }
@@ -83,9 +84,10 @@ export default function AppointmentForm({
         className="grid grid-cols-2 gap-5 disabled:opacity-60"
       >
         <label className="space-y-2 text-sm">
-          <span>방문 일시 · 한국 시간 *</span>
+          <span>방문 날짜 *</span>
           <input
-            type="datetime-local"
+            type="date"
+            readOnly={maternalVisit}
             required
             value={date}
             onChange={(e) => setDate(e.target.value)}
@@ -93,10 +95,16 @@ export default function AppointmentForm({
           />
         </label>
         <label className="space-y-2 text-sm">
+          <span>방문 시간 · 한국 시간 *</span>
+          <input type="time" required readOnly={maternalVisit} value={time}
+            onChange={(e) => setTime(e.target.value)} className={inputClass} />
+        </label>
+        <label className="space-y-2 text-sm">
           <span>방문 내용 *</span>
           <input
             required
             maxLength={200}
+            readOnly={maternalVisit}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="예: 정기 산전 검진"
@@ -104,7 +112,7 @@ export default function AppointmentForm({
           />
         </label>
         <label className="col-span-2 space-y-2 text-sm">
-          <span>일정 메모</span>
+          <span>의료진 메모</span>
           <textarea
             maxLength={2000}
             rows={3}

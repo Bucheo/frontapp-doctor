@@ -5,6 +5,9 @@ export interface DoctorAppointment {
   scheduled_at: string;
   title: string;
   memo: string;
+  maternal_memo?: string | null;
+  maternal_place?: string | null;
+  created_by_mother?: boolean;
   status: "SCHEDULED" | "CANCELLED";
   version: number;
   updated_at: string;
