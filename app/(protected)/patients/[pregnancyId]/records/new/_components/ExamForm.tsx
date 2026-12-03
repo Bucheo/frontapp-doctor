@@ -16,6 +16,7 @@ import {
   inputClass,
   LinkButton,
 } from "@/components/doctor/DoctorUI";
+import { VisitDateField, VisitTimeField } from "@/components/doctor/VisitDateTimeFields";
 import { findDoctorPatient, todayKST } from "@/lib/doctor";
 import {
   createDoctorRecordApi,
@@ -156,16 +157,7 @@ export default function ExamForm({ pregnancyId }: { pregnancyId: string }) {
             description="검진 결과와 다음 방문 계획을 한 번에 남깁니다."
           >
             <fieldset disabled={busy} className="grid gap-5 sm:grid-cols-2">
-              <Field label="검진일 *">
-                <input
-                  name="visit_date"
-                  type="date"
-                  required
-                  defaultValue={todayKST()}
-                  max={todayKST()}
-                  className={inputClass}
-                />
-              </Field>
+              <VisitDateField name="visit_date" label="검진일 *" kind="exam" defaultValue={todayKST()} />
               <Field label="검진명 *">
                 <input
                   name="title"
@@ -237,18 +229,8 @@ export default function ExamForm({ pregnancyId }: { pregnancyId: string }) {
               </label>
               {includeAppointment && (
                 <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                  <Field label="방문 날짜 *">
-                    <input
-                      name="scheduled_date"
-                      type="date"
-                      min={todayKST()}
-                      required
-                      className={inputClass}
-                    />
-                  </Field>
-                  <Field label="방문 시간 · 한국 시간 *">
-                    <input name="scheduled_time" type="time" required className={inputClass} />
-                  </Field>
+                  <VisitDateField name="scheduled_date" label="방문 날짜 *" kind="appointment" />
+                  <VisitTimeField />
                   <Field label="방문 내용 *">
                     <input
                       name="appointment_title"

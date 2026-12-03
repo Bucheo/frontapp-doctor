@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut, Pencil, ShieldCheck } from "lucide-react";
-import { logoutDoctorApi } from "@/api/auth/doctor-auth.api";
+import { logoutDoctorApi, withdrawDoctorApi } from "@/api/auth/doctor-auth.api";
 import { useDoctor } from "@/components/doctor/DoctorProvider";
 import { Badge, Button, Card, PageHeader } from "@/components/doctor/DoctorUI";
 
@@ -34,11 +34,12 @@ export default function DoctorProfile() {
   const { state: { profile }, notify } = useDoctor();
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
+  const [withdrawing, setWithdrawing] = useState(false);
   const verified = profile.verification === "verified";
   const statusLabel = verified ? "확인 완료" : profile.verification === "revision" ? "보완 필요" : "확인 대기";
 
   async function logout() {
-    if (loggingOut) return;
+    if (loggingOut || withdrawing) return;
     setLoggingOut(true);
     try {
       await logoutDoctorApi();
@@ -50,10 +51,23 @@ export default function DoctorProfile() {
     }
   }
 
+  async function withdraw() {
+    if (loggingOut || withdrawing) return;
+    if (!window.confirm("회원 탈퇴를 진행할까요?\n탈퇴 후에는 로그인할 수 없으며 산모가 새 연결이나 일정 등록 시 이 계정을 선택할 수 없습니다. 기존 검진과 일정 기록은 보관됩니다.")) return;
+    setWithdrawing(true);
+    try {
+      await withdrawDoctorApi();
+      window.location.replace("/login");
+    } catch {
+      setWithdrawing(false);
+      notify("회원 탈퇴를 완료하지 못했습니다. 다시 시도해 주세요.", "error");
+    }
+  }
+
   return (
     <>
       <PageHeader title="내 프로필" description="개인 계정과 의료진 자격 정보를 확인합니다."
-        action={<Button variant="secondary" onClick={logout} disabled={loggingOut}><LogOut size={16} aria-hidden="true" />{loggingOut ? "로그아웃 중" : "로그아웃"}</Button>} />
+        action={<Button variant="secondary" onClick={logout} disabled={loggingOut || withdrawing}><LogOut size={16} aria-hidden="true" />{loggingOut ? "로그아웃 중" : "로그아웃"}</Button>} />
 
       <section aria-label="의료진 프로필 요약" className="flex min-h-30 flex-wrap items-center gap-5 rounded-2xl bg-[#E7F2F1] px-7 py-6">
         <span aria-hidden="true" className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-white text-2xl font-semibold text-[#409D92]">{profile.name.slice(0, 1) || "—"}</span>
@@ -82,17 +96,13 @@ export default function DoctorProfile() {
             ["자격 상태", statusLabel],
             ["승인일", dateLabel(profile.reviewedAt)],
           ]} />
-          <Button variant="secondary" className="mt-5" disabled title="자격·소속 정보 변경은 준비 중입니다.">자격·소속 정보 보완</Button>
         </Card>
       </div>
 
       <Card title="계정 관리" className="mt-6">
         <div className="flex flex-wrap items-center justify-between gap-5">
-          <div>
-            <p className="text-sm leading-6 text-[#78919E]">탈퇴 전 연결된 산모와 보관 중인 기록의 처리 기준을 확인해야 합니다.</p>
-            <p className="mt-1 text-xs leading-5 text-[#9AABB4]">회원 탈퇴는 준비 중입니다.</p>
-          </div>
-          <Button variant="danger" disabled title="탈퇴 시 기록 처리 정책을 확정한 뒤 제공할 예정입니다.">회원 탈퇴</Button>
+          <p className="text-sm leading-6 text-[#78919E]">탈퇴하면 로그인과 새 산모 연결이 중단됩니다. 기존 검진과 일정 기록은 보관됩니다.</p>
+          <Button variant="danger" onClick={withdraw} disabled={loggingOut || withdrawing}>{withdrawing ? "탈퇴 처리 중" : "회원 탈퇴"}</Button>
         </div>
       </Card>
       <Link href="/dashboard" className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl border border-[#DBE4E8] bg-white px-4 text-sm font-medium text-[#49616E] hover:bg-[#F6F9FA] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#168B86]">대시보드로 돌아가기</Link>

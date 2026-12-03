@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState, type FormEvent } from "react";
 import { Button, inputClass } from "@/components/doctor/DoctorUI";
+import { VisitDateField, VisitTimeField } from "@/components/doctor/VisitDateTimeFields";
 import {
   createAppointmentApi,
   updateAppointmentApi,
@@ -24,8 +25,6 @@ export default function AppointmentForm({
   onBusy: (value: boolean) => void;
 }) {
   const initialDate = appointment ? appointmentInput(appointment.scheduled_at) : "";
-  const [date, setDate] = useState(initialDate.slice(0, 10));
-  const [time, setTime] = useState(initialDate.slice(11, 16));
   const maternalVisit = appointment?.created_by_mother === true;
   const [title, setTitle] = useState(appointment?.title ?? "");
   const [memo, setMemo] = useState(appointment?.memo ?? "");
@@ -33,11 +32,15 @@ export default function AppointmentForm({
   const [error, setError] = useState("");
   const submitting = useRef(false);
   const submission = useRef<{ payload: string; key: string } | null>(null);
-  async function save(event: FormEvent) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting.current || readOnly) return;
+    const fields = new FormData(event.currentTarget);
+    const date = fields.get("scheduled_date");
+    const time = fields.get("scheduled_time");
     const scheduled_at = maternalVisit && appointment ? appointment.scheduled_at : `${date}T${time}:00+09:00`;
-    if (!maternalVisit && (!date || !time || new Date(scheduled_at).getTime() <= Date.now())) {
+    const scheduledTime = new Date(scheduled_at).getTime();
+    if (!maternalVisit && (!Number.isFinite(scheduledTime) || scheduledTime <= Date.now())) {
       setError("한국 시간 기준 현재보다 이후의 방문 일시를 선택해 주세요.");
       return;
     }
@@ -83,22 +86,9 @@ export default function AppointmentForm({
         disabled={busy || readOnly}
         className="grid grid-cols-2 gap-5 disabled:opacity-60"
       >
-        <label className="space-y-2 text-sm">
-          <span>방문 날짜 *</span>
-          <input
-            type="date"
-            readOnly={maternalVisit}
-            required
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className={inputClass}
-          />
-        </label>
-        <label className="space-y-2 text-sm">
-          <span>방문 시간 · 한국 시간 *</span>
-          <input type="time" required readOnly={maternalVisit} value={time}
-            onChange={(e) => setTime(e.target.value)} className={inputClass} />
-        </label>
+        <VisitDateField name="scheduled_date" label="방문 날짜 *" kind="appointment"
+          defaultValue={initialDate.slice(0, 10)} readOnly={maternalVisit} />
+        <VisitTimeField defaultValue={initialDate.slice(11, 16)} readOnly={maternalVisit} />
         <label className="space-y-2 text-sm">
           <span>방문 내용 *</span>
           <input
