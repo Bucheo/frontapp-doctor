@@ -16,6 +16,7 @@ import {
   inputClass,
   LinkButton,
 } from "@/components/doctor/DoctorUI";
+import { VisitDateField, VisitTimeField } from "@/components/doctor/VisitDateTimeFields";
 import { findDoctorPatient, todayKST } from "@/lib/doctor";
 import {
   createDoctorRecordApi,
@@ -58,7 +59,8 @@ export default function ExamForm({ pregnancyId }: { pregnancyId: string }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!schema || !patient || lock.current) return;
-    const data = new FormData(event.currentTarget);
+    const form = event.currentTarget;
+    const data = new FormData(form);
     const bloodPressure = String(data.get("blood_pressure") ?? "").trim();
     const match = bloodPressure.match(
       /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/,
@@ -75,7 +77,7 @@ export default function ExamForm({ pregnancyId }: { pregnancyId: string }) {
     const weight = String(data.get("weight") ?? "").trim();
     let nextAppointment: DoctorRecordCreateDTO["next_appointment"] = null;
     if (includeAppointment) {
-      const date = new Date(String(data.get("scheduled_at")));
+      const date = new Date(`${data.get("scheduled_date")}T${data.get("scheduled_time")}:00+09:00`);
       if (!Number.isFinite(date.getTime()) || date.getTime() <= Date.now()) {
         setError("다음 방문 일시는 현재보다 이후로 선택해 주세요.");
         return;
@@ -85,6 +87,7 @@ export default function ExamForm({ pregnancyId }: { pregnancyId: string }) {
         title: String(data.get("appointment_title")).trim(),
         memo: String(data.get("appointment_memo") ?? "").trim(),
       };
+      if (!window.confirm(`다음 방문 일정을 함께 저장할까요?\n${data.get("scheduled_date")} ${data.get("scheduled_time")} (한국 시간) · ${nextAppointment.title}`)) return;
     }
     const values = {
       visit_date: String(data.get("visit_date")),
@@ -115,7 +118,10 @@ export default function ExamForm({ pregnancyId }: { pregnancyId: string }) {
           ? "검진 기록과 다음 방문 일정을 저장했습니다."
           : "검진 기록을 저장했습니다.",
       );
-      router.push(`/patients/${pregnancyId}/records`);
+      form.reset();
+      setIncludeAppointment(false);
+      lastSubmission.current = null;
+      router.replace(`/patients/${pregnancyId}/records`);
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : "검진을 저장하지 못했습니다.",
@@ -151,16 +157,7 @@ export default function ExamForm({ pregnancyId }: { pregnancyId: string }) {
             description="검진 결과와 다음 방문 계획을 한 번에 남깁니다."
           >
             <fieldset disabled={busy} className="grid gap-5 sm:grid-cols-2">
-              <Field label="검진일 *">
-                <input
-                  name="visit_date"
-                  type="date"
-                  required
-                  defaultValue={todayKST()}
-                  max={todayKST()}
-                  className={inputClass}
-                />
-              </Field>
+              <VisitDateField name="visit_date" label="검진일 *" kind="exam" defaultValue={todayKST()} />
               <Field label="검진명 *">
                 <input
                   name="title"
@@ -232,14 +229,8 @@ export default function ExamForm({ pregnancyId }: { pregnancyId: string }) {
               </label>
               {includeAppointment && (
                 <div className="mt-5 grid gap-5 sm:grid-cols-2">
-                  <Field label="방문 일시 *">
-                    <input
-                      name="scheduled_at"
-                      type="datetime-local"
-                      required
-                      className={inputClass}
-                    />
-                  </Field>
+                  <VisitDateField name="scheduled_date" label="방문 날짜 *" kind="appointment" />
+                  <VisitTimeField />
                   <Field label="방문 내용 *">
                     <input
                       name="appointment_title"
@@ -250,7 +241,7 @@ export default function ExamForm({ pregnancyId }: { pregnancyId: string }) {
                     />
                   </Field>
                   <div className="sm:col-span-2">
-                    <Field label="일정 메모">
+                    <Field label="의료진 메모">
                       <textarea
                         name="appointment_memo"
                         maxLength={2000}

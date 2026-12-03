@@ -14,7 +14,7 @@ import {
   UsersRound,
   Search,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useDoctor } from "./DoctorProvider";
 import { Card, LinkButton } from "./DoctorUI";
 
@@ -30,6 +30,27 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { state, notify, loading, loadError, refreshConnections } = useDoctor();
   const router = useRouter();
+  const previousPath = useRef(pathname);
+
+  // 공통 레이아웃이 유지되므로 화면 이동 때 연결 목록을 다시 요청합니다.
+  useEffect(() => {
+    if (previousPath.current === pathname) return;
+    previousPath.current = pathname;
+    refreshConnections();
+  }, [pathname, refreshConnections]);
+
+  // 산모 웹에서 요청을 보낸 뒤 의료진 브라우저 탭으로 돌아올 때도 갱신합니다.
+  useEffect(() => {
+    function refreshOnReturn() {
+      if (document.visibilityState === "visible") refreshConnections();
+    }
+    document.addEventListener("visibilitychange", refreshOnReturn);
+    window.addEventListener("focus", refreshOnReturn);
+    return () => {
+      document.removeEventListener("visibilitychange", refreshOnReturn);
+      window.removeEventListener("focus", refreshOnReturn);
+    };
+  }, [refreshConnections]);
   async function logout() {
     try {
       await logoutDoctorApi();

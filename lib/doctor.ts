@@ -14,13 +14,13 @@ export function doctorDate(value: string) {
   return value ? value.slice(0, 10).replaceAll("-", ".") : "—";
 }
 
-export function todayKST() {
+export function todayKST(date = new Date()) {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Seoul",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date());
+  }).format(date);
 }
 export function weekLabel(patient: DoctorPatient) {
   if (patient.weeks === null || patient.days === null) return "주수 기록 없음";

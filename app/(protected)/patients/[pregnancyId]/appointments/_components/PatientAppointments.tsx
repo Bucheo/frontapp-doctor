@@ -155,9 +155,15 @@ export default function PatientAppointments({
                       {appointmentDate(row.scheduled_at)}
                     </p>
                     <h3 className="mt-3 font-semibold">{row.title}</h3>
+                    {row.created_by_mother && <p className="mt-2 text-sm text-[#6F8793]">
+                      산모가 등록한 일정{row.maternal_place ? ` · ${row.maternal_place}` : ""}
+                    </p>}
+                    {row.maternal_memo && <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-[#6F8793]">
+                      <strong>산모 메모</strong> · {row.maternal_memo}
+                    </p>}
                     {row.memo && (
                       <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-[#6F8793]">
-                        {row.memo}
+                        <strong>의료진 메모</strong> · {row.memo}
                       </p>
                     )}
                   </div>

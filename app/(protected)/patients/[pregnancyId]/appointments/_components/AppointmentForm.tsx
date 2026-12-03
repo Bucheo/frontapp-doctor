@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState, type FormEvent } from "react";
 import { Button, inputClass } from "@/components/doctor/DoctorUI";
+import { VisitDateField, VisitTimeField } from "@/components/doctor/VisitDateTimeFields";
 import {
   createAppointmentApi,
   updateAppointmentApi,
@@ -23,20 +24,23 @@ export default function AppointmentForm({
   readOnly: boolean;
   onBusy: (value: boolean) => void;
 }) {
-  const [date, setDate] = useState(
-    appointment ? appointmentInput(appointment.scheduled_at) : "",
-  );
+  const initialDate = appointment ? appointmentInput(appointment.scheduled_at) : "";
+  const maternalVisit = appointment?.created_by_mother === true;
   const [title, setTitle] = useState(appointment?.title ?? "");
   const [memo, setMemo] = useState(appointment?.memo ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const submitting = useRef(false);
   const submission = useRef<{ payload: string; key: string } | null>(null);
-  async function save(event: FormEvent) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting.current || readOnly) return;
-    const scheduled_at = `${date}:00+09:00`;
-    if (!date || new Date(scheduled_at).getTime() <= Date.now()) {
+    const fields = new FormData(event.currentTarget);
+    const date = fields.get("scheduled_date");
+    const time = fields.get("scheduled_time");
+    const scheduled_at = maternalVisit && appointment ? appointment.scheduled_at : `${date}T${time}:00+09:00`;
+    const scheduledTime = new Date(scheduled_at).getTime();
+    if (!maternalVisit && (!Number.isFinite(scheduledTime) || scheduledTime <= Date.now())) {
       setError("한국 시간 기준 현재보다 이후의 방문 일시를 선택해 주세요.");
       return;
     }
@@ -82,21 +86,15 @@ export default function AppointmentForm({
         disabled={busy || readOnly}
         className="grid grid-cols-2 gap-5 disabled:opacity-60"
       >
-        <label className="space-y-2 text-sm">
-          <span>방문 일시 · 한국 시간 *</span>
-          <input
-            type="datetime-local"
-            required
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className={inputClass}
-          />
-        </label>
+        <VisitDateField name="scheduled_date" label="방문 날짜 *" kind="appointment"
+          defaultValue={initialDate.slice(0, 10)} readOnly={maternalVisit} />
+        <VisitTimeField defaultValue={initialDate.slice(11, 16)} readOnly={maternalVisit} />
         <label className="space-y-2 text-sm">
           <span>방문 내용 *</span>
           <input
             required
             maxLength={200}
+            readOnly={maternalVisit}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="예: 정기 산전 검진"
@@ -104,7 +102,7 @@ export default function AppointmentForm({
           />
         </label>
         <label className="col-span-2 space-y-2 text-sm">
-          <span>일정 메모</span>
+          <span>의료진 메모</span>
           <textarea
             maxLength={2000}
             rows={3}
