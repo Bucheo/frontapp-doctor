@@ -185,7 +185,7 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
       </aside>
       <div className="min-w-0 bg-[#F4F7F9]">
         <header className="sticky top-0 z-30 border-b border-[#E6EDF0] bg-white">
-          <div className={`${workspaceContent} flex min-h-9 items-center gap-2 text-xs text-[#9BAAB3]`}>
+          <div className={`${workspaceContent} flex min-h-15 items-center gap-2 text-xs text-[#9BAAB3]`}>
             <span>NESTEP</span>
             <ChevronRight size={12} />
             <span>의료진 포털</span>
