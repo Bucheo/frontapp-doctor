@@ -104,9 +104,8 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
       </main>
     );
 
-  // 1920px 시안을 왼쪽에 맞추고, 1920px 이상에서는 세로 스크롤바가 차지한 폭만큼 본문을 맞춥니다.
   return (
-    <div className="grid min-h-screen w-[1920px] grid-cols-[240px_minmax(0,1fr)] font-pretendard text-[#294451] min-[1920px]:w-[min(100%,1920px)]">
+    <div className="grid min-h-screen w-[1920px] grid-cols-[240px_minmax(0,1fr)] bg-[#F4F7F9] font-pretendard text-[#294451] min-[1920px]:mx-auto min-[1920px]:w-[min(100%,1920px)]">
       <aside className="sticky top-0 flex h-screen flex-col bg-[#122E3D] px-5 py-7 text-white">
         <Link
           href="/dashboard"
