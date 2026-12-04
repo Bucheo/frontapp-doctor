@@ -105,8 +105,9 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
     );
 
   return (
-    <div className="grid min-h-screen w-[1920px] grid-cols-[240px_minmax(0,1fr)] bg-[#F4F7F9] font-pretendard text-[#294451] min-[1920px]:mx-auto min-[1920px]:w-[min(100%,1920px)]">
-      <aside className="sticky top-0 flex h-screen flex-col bg-[#122E3D] px-5 py-7 text-white">
+    // 첫 열에 초과 너비의 절반을 배치해 사이드바와 본문의 정렬을 유지합니다.
+    <div className="grid min-h-screen w-[1920px] grid-cols-[max(0px,calc((100%_-_1920px)/2))_240px_minmax(0,1fr)] bg-[#122E3D] font-pretendard text-[#294451] min-[1920px]:w-full">
+      <aside className="sticky top-0 col-start-2 flex h-screen flex-col px-5 py-7 text-white">
         <Link
           href="/dashboard"
           className="mb-12 flex items-center gap-2.5 px-3 text-[23px] font-bold tracking-wide"
@@ -181,16 +182,16 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
           </button>
         </div>
       </aside>
-      <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[#E6EDF0] bg-white/95 px-8 backdrop-blur-sm">
-          <div className="flex items-center gap-2 text-xs text-[#9BAAB3]">
-            <span>NESTEP</span>
-            <ChevronRight size={12} />
-            <span>의료진 포털</span>
-            <ChevronRight size={12} />
-            <span className="font-medium text-[#58727F]">{title}</span>
-          </div>
-          <div className="flex items-center gap-4">
+      <div className="col-start-3 min-w-0 bg-[#F4F7F9]">
+        <header className="sticky top-0 z-30 border-b border-[#E6EDF0] bg-white">
+          <div className="flex max-w-[1680px] items-center justify-between gap-3 px-8">
+            <div className="flex items-center gap-2 text-xs text-[#9BAAB3]">
+              <span>NESTEP</span>
+              <ChevronRight size={12} />
+              <span>의료진 포털</span>
+              <ChevronRight size={12} />
+              <span className="font-medium text-[#58727F]">{title}</span>
+            </div>
             <Link
               href="/my"
               aria-label="내 프로필"
@@ -200,7 +201,7 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
             </Link>
           </div>
         </header>
-        <main className="px-8 pb-14 pt-8">
+        <main className="max-w-[1680px] px-8 pb-14 pt-8">
           {loadError && (
             <div
               role="alert"
