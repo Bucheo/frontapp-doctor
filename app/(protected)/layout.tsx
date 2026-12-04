@@ -19,7 +19,11 @@ export default function DoctorWorkspaceLayout({
         </main>
       }
     >
-      <DoctorAuthGate><DoctorShell>{children}</DoctorShell></DoctorAuthGate>
+      <DoctorAuthGate>
+        <div className="min-h-screen bg-[#F4F7F9]">
+          <DoctorShell>{children}</DoctorShell>
+        </div>
+      </DoctorAuthGate>
     </Suspense>
   );
 }
