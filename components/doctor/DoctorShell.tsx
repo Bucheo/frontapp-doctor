@@ -11,7 +11,6 @@ import {
   Link2,
   LogOut,
   Settings2,
-  UserRound,
   UsersRound,
   Search,
 } from "lucide-react";
@@ -185,21 +184,12 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
       </aside>
       <div className="col-start-3 min-w-0 bg-[#F4F7F9]">
         <header className="sticky top-0 z-30 border-b border-[#E6EDF0] bg-white">
-          <div className="flex max-w-[1680px] items-center justify-between gap-3 px-8">
-            <div className="flex items-center gap-2 text-xs text-[#9BAAB3]">
-              <span>NESTEP</span>
-              <ChevronRight size={12} />
-              <span>의료진 포털</span>
-              <ChevronRight size={12} />
-              <span className="font-medium text-[#58727F]">{title}</span>
-            </div>
-            <Link
-              href="/my"
-              aria-label="내 프로필"
-              className="flex size-9 items-center justify-center rounded-full border border-[#DCE8E7] bg-[#F1F8F6] text-xs font-semibold text-[#468C7C]"
-            >
-              <UserRound size={16} aria-hidden="true" />
-            </Link>
+          <div className="flex min-h-9 max-w-[1680px] items-center gap-2 px-8 text-xs text-[#9BAAB3]">
+            <span>NESTEP</span>
+            <ChevronRight size={12} />
+            <span>의료진 포털</span>
+            <ChevronRight size={12} />
+            <span className="font-medium text-[#58727F]">{title}</span>
           </div>
         </header>
         <main className="max-w-[1680px] px-8 pb-14 pt-8">
