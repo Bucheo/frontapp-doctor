@@ -11,6 +11,7 @@ import {
   Link2,
   LogOut,
   Settings2,
+  UserRound,
   UsersRound,
   Search,
 } from "lucide-react";
@@ -197,7 +198,7 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
               aria-label="내 프로필"
               className="flex size-9 items-center justify-center rounded-full border border-[#DCE8E7] bg-[#F1F8F6] text-xs font-semibold text-[#468C7C]"
             >
-              {state.profile.name.slice(0, 1)}
+              <UserRound size={16} aria-hidden="true" />
             </Link>
           </div>
         </header>
