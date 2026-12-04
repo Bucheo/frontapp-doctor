@@ -26,6 +26,8 @@ const links = [
   { label: "내 프로필", href: "/my", icon: Settings2 },
 ];
 
+const workspaceContent = "mx-auto max-w-[1680px] px-8";
+
 export default function DoctorShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { state, notify, loading, loadError, refreshConnections } = useDoctor();
@@ -105,9 +107,8 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
     );
 
   return (
-    // 첫 열에 초과 너비의 절반을 배치해 사이드바와 본문의 정렬을 유지합니다.
-    <div className="grid min-h-screen w-[1920px] grid-cols-[max(0px,calc((100%_-_1920px)/2))_240px_minmax(0,1fr)] bg-[#122E3D] font-pretendard text-[#294451] min-[1920px]:w-full">
-      <aside className="sticky top-0 col-start-2 flex h-screen flex-col px-5 py-7 text-white">
+    <div className="grid min-h-screen min-w-[1440px] grid-cols-[240px_minmax(0,1fr)] font-pretendard text-[#294451]">
+      <aside className="sticky top-0 flex h-screen flex-col bg-[#122E3D] px-5 py-7 text-white">
         <Link
           href="/dashboard"
           className="mb-12 flex items-center gap-2.5 px-3 text-[23px] font-bold tracking-wide"
@@ -182,9 +183,9 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
           </button>
         </div>
       </aside>
-      <div className="col-start-3 min-w-0 bg-[#F4F7F9]">
+      <div className="min-w-0 bg-[#F4F7F9]">
         <header className="sticky top-0 z-30 border-b border-[#E6EDF0] bg-white">
-          <div className="flex min-h-9 max-w-[1680px] items-center gap-2 px-8 text-xs text-[#9BAAB3]">
+          <div className={`${workspaceContent} flex min-h-9 items-center gap-2 text-xs text-[#9BAAB3]`}>
             <span>NESTEP</span>
             <ChevronRight size={12} />
             <span>의료진 포털</span>
@@ -192,7 +193,7 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
             <span className="font-medium text-[#58727F]">{title}</span>
           </div>
         </header>
-        <main className="max-w-[1680px] px-8 pb-14 pt-8">
+        <main className={`${workspaceContent} pb-14 pt-8`}>
           {loadError && (
             <div
               role="alert"
