@@ -1,12 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import DoctorPagination, { lastPage } from "@/components/doctor/DoctorPagination";
 import TodayAppointments from "./TodayAppointments";
 import RecentRecords from "./RecentRecords";
-import { ArrowRight, Link2, UsersRound } from "lucide-react";
+import { Link2, UsersRound } from "lucide-react";
+import DashboardList, { dashboardActionClass, dashboardPageSize } from "./DashboardList";
+import { doctorDate } from "@/lib/doctor";
 import { useDoctor } from "@/components/doctor/DoctorProvider";
 import {
-  Badge,
   Card,
   EmptyState,
   LinkButton,
@@ -18,6 +21,10 @@ export default function Dashboard() {
   const active = state.patients.filter(
     (patient) => patient.status === "active",
   );
+  const [patientPage, setPatientPage] = useState(1);
+  const [requestPage, setRequestPage] = useState(1);
+  const patientsPage = Math.min(patientPage, lastPage(active.length, dashboardPageSize));
+  const requestsPage = Math.min(requestPage, lastPage(requests.length, dashboardPageSize));
   return (
     <>
       <PageHeader
@@ -70,14 +77,18 @@ export default function Dashboard() {
           </section>
         ))}
       </div>
-      <div className="grid gap-6 grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Card
-          title="담당 산모"
+          title="담당 산모" stablePageKey=""
           action={
-            <Link href="/patients" className="text-sm text-[#168B86]">
+            <Link href="/patients" className={dashboardActionClass}>
               전체 보기 →
             </Link>
           }
+          footer={!loading && !loadError && (
+            <DoctorPagination label="대시보드 담당 산모 페이지" page={patientsPage} pageSize={dashboardPageSize}
+              total={active.length} onPageChange={setPatientPage} />
+          )}
         >
           {!loading && !loadError && active.length === 0 ? (
             <EmptyState
@@ -85,43 +96,36 @@ export default function Dashboard() {
               description="산모의 연결 요청을 수락하면 목록에 표시됩니다."
             />
           ) : (
-            <div className="divide-y divide-[#EDF1F3]">
-              {active.slice(0, 5).map((patient) => (
-                <Link
-                  key={patient.id}
-                  href={`/patients/${patient.id}`}
-                  className="flex items-center justify-between py-5"
-                >
-                  <span>
-                    {patient.name}
-                    <span className="ml-3 text-xs text-[#8297A2]">
-                      임신 ID {patient.id}
-                    </span>
-                  </span>
-                  <ArrowRight size={16} />
-                </Link>
-              ))}
-            </div>
+            <DashboardList items={active.slice((patientsPage - 1) * dashboardPageSize, patientsPage * dashboardPageSize).map((patient) => ({
+              id: patient.id,
+              href: `/patients/${patient.id}`,
+              title: patient.name,
+              meta: `임신 ID ${patient.id}`,
+            }))} />
           )}
+
         </Card>
         <Card
-          title="연결 요청"
+          title="연결 요청" stablePageKey=""
           action={
-            <Badge tone="amber">
-              {loading || loadError ? "—" : requests.length}건
-            </Badge>
+            <Link href="/patients/connect" className={dashboardActionClass}>전체 보기 →</Link>
           }
+          footer={!loading && !loadError && (
+            <DoctorPagination label="대시보드 연결 요청 페이지" page={requestsPage} pageSize={dashboardPageSize}
+              total={requests.length} onPageChange={setRequestPage} />
+          )}
         >
-          <p className="text-sm leading-7 text-[#8297A2]">
-            산모가 병원과 의료진을 선택해 요청합니다. 수락한 임신만 현재 담당
-            목록에 표시됩니다.
-          </p>
-          <div className="mt-6">
-            <LinkButton href="/patients/connect" secondary>
-              요청 확인
-              <ArrowRight size={15} />
-            </LinkButton>
-          </div>
+          {!loading && !loadError && requests.length === 0 ? (
+            <EmptyState title="새로운 연결 요청이 없습니다"
+              description="산모가 의료진을 선택해 연결을 요청하면 여기에 표시됩니다." />
+          ) : (
+            <DashboardList items={requests.slice((requestsPage - 1) * dashboardPageSize, requestsPage * dashboardPageSize).map((request) => ({
+              id: request.id,
+              href: `/directory/${request.pregnancy_id}`,
+              title: request.mother_name,
+              meta: `임신 ID ${request.pregnancy_id} · 요청일 ${doctorDate(request.requested_at)}`,
+            }))} />
+          )}
         </Card>
         <TodayAppointments />
         <RecentRecords />

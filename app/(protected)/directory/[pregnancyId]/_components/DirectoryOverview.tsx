@@ -78,7 +78,7 @@ export default function DirectoryOverview({
   return (
     <>
       <PageHeader
-        backHref="/directory"
+        backHref={patient.managed ? "/patients" : "/patients/connect"}
         title={`${patient.mother_name} · 산모 상세`}
         description={`${week} · 태명 ${patient.baby_names.join(", ") || "미등록"} · 임신 ID ${pregnancyId}`}
         action={
@@ -95,7 +95,7 @@ export default function DirectoryOverview({
         }
       />
       <nav
-        aria-label="산모 조회 상세 메뉴"
+        aria-label="산모 상세 메뉴"
         className="mb-7 flex gap-7 border-b border-[#DDE7EC] text-sm"
       >
         <span

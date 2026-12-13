@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import DoctorPagination, { doctorListPageSize, lastPage } from "@/components/doctor/DoctorPagination";
 import { ArrowRight, Check, X, RefreshCw } from "lucide-react";
 import { useDoctor } from "@/components/doctor/DoctorProvider";
 import {
   Badge,
+  doctorListTitleClass,
+  doctorListMetaClass,
   Button,
   Card,
   EmptyState,
@@ -17,6 +20,9 @@ import { doctorDate } from "@/lib/doctor";
 export default function PatientConnect() {
   const { requests, loading, refreshing, loadError, refreshConnections, notify } =
     useDoctor();
+  const [page, setPage] = useState(1);
+  const pageSize = doctorListPageSize;
+  const currentPage = Math.min(page, lastPage(requests.length, pageSize));
   const [busy, setBusy] = useState<number | null>(null);
   const [error, setError] = useState("");
 
@@ -59,13 +65,17 @@ export default function PatientConnect() {
         }
       />
       <Card
-        title="수락 대기 중인 요청"
+        title="수락 대기 중인 요청" stablePageKey=""
         description="수락하면 요청한 임신이 담당 산모 목록에 추가됩니다. 다음 임신은 별도로 연결합니다."
         action={
           <Badge tone="amber">
             {loading ? "확인 중" : `${requests.length}건`}
           </Badge>
         }
+      footer={!loading && !loadError && (
+        <DoctorPagination label="연결 요청 페이지" page={currentPage} pageSize={pageSize}
+          total={requests.length} onPageChange={setPage} disabled={refreshing || busy !== null} />
+      )}
       >
         {(error || loadError) && (
           <p
@@ -86,13 +96,13 @@ export default function PatientConnect() {
           />
         ) : (
           <div className="divide-y divide-[#EDF1F3]">
-            {requests.map((request) => (
+            {requests.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((request) => (
               <div
                 key={request.id}
                 className="relative flex items-center justify-between gap-6 rounded-lg py-6 hover:bg-[#F4FAF9] focus-within:bg-[#F4FAF9]"
               >
                 <div>
-                  <h2 className="font-semibold">
+                  <h2 className={doctorListTitleClass}>
                     <Link
                       href={`/directory/${request.pregnancy_id}`}
                       className="inline-flex items-center gap-2 after:absolute after:inset-0"
@@ -102,7 +112,7 @@ export default function PatientConnect() {
                       <ArrowRight size={14} aria-hidden="true" className="text-[#168B86]" />
                     </Link>
                   </h2>
-                  <p className="mt-2 text-sm text-[#8297A2]">
+                  <p className={`mt-1 ${doctorListMetaClass}`}>
                     임신 ID {request.pregnancy_id} · 요청일{" "}
                     {doctorDate(request.requested_at)}
                   </p>
@@ -128,6 +138,7 @@ export default function PatientConnect() {
             ))}
           </div>
         )}
+
       </Card>
     </>
   );

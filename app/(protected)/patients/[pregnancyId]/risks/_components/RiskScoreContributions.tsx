@@ -16,17 +16,23 @@ function formatInput(key: string, value: number, unit: string) {
 export default function RiskScoreContributions({
   features,
   contributions,
+  currentVisitValues,
 }: {
   features: FeatureSpec[];
   contributions?: ScoreContributionDTO[];
+  currentVisitValues?: Record<string, number | null>;
 }) {
   const rows = (contributions ?? []).flatMap((item) => {
     const spec = features.find((feature) => feature.key === item.key && feature.enabled);
+    if (currentVisitValues && (
+      spec?.source !== "visit" || spec.input_hidden || !Number.isFinite(currentVisitValues[item.key])
+    )) return [];
     // 기여도 전용 항목은 검진 입력 카탈로그에 추가하지 않고 저장된 표시 이름과 단위를 사용합니다.
     const label = item.label ?? spec?.label;
     const unit = item.unit ?? spec?.unit ?? "";
+    const value = currentVisitValues?.[item.key] ?? item.value;
     return label && Number.isFinite(item.value) && Number.isFinite(item.score_impact_points) && item.score_impact_points !== 0
-      ? [{ ...item, label, unit }]
+      ? [{ ...item, value, label, unit }]
       : [];
   }).sort((a, b) => Math.abs(b.score_impact_points) - Math.abs(a.score_impact_points));
   if (!rows.length && contributions) return null;
@@ -35,7 +41,7 @@ export default function RiskScoreContributions({
 
   return (
     <section className="rounded-2xl border border-[#E0E8EC] bg-white p-6">
-      <h2 className="font-semibold text-[#294451]">이번 예측의 모델 점수 기여도</h2>
+      <h2 className="font-semibold text-[#294451]">{currentVisitValues ? "이번 검진 입력값의 점수 기여도" : "이번 예측의 모델 점수 기여도"}</h2>
       {!contributions ? (
         <p className="mt-2 text-sm text-[#58727F]">저장된 점수 영향력이 없습니다. 다시 계산한 결과부터 표시됩니다.</p>
       ) : (

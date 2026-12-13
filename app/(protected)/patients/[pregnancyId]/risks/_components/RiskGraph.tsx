@@ -6,6 +6,12 @@ import type {
 import { isPretermDistanceScore, pretermBands, riskTone, riskTones } from "@/lib/doctor-risk";
 
 const graphY = (value: number) => 170 - value * 1.4;
+const maternalLegend = [
+  { tone: riskTones.low, points: 0 },
+  { tone: riskTones.watch, points: 50 },
+  { tone: riskTones.high, points: 100 },
+].map(({ tone, points }) => ({ tone, label: tone.maternalLabel, range: `${points}점 기준` }));
+
 const pretermLegend = [
   { tone: riskTones.low, range: `약 ${pretermBands.watch.toFixed(1)}점 미만` },
   { tone: riskTones.watch, range: `약 ${pretermBands.watch.toFixed(1)}~50.0점` },
@@ -78,8 +84,8 @@ export default function RiskGraph({
   const labelInterval = Math.max(1, Math.ceil(points.length / 7));
   const legend = isPretermDistanceScore(latest)
     ? pretermLegend.map(({ tone, range }) => ({ tone, label: tone.label, range }))
-    : kind === "MATERNAL" && points.some((point) => point.tone)
-      ? Object.values(riskTones).map((tone) => ({ tone, label: tone.maternalLabel, range: "" }))
+    : kind === "MATERNAL"
+      ? maternalLegend
       : [];
   const selectedPoint = points.find((p) => p.record.id === selectedId);
   return (
@@ -104,6 +110,11 @@ export default function RiskGraph({
             </li>
           ))}
         </ul>
+      )}
+      {kind === "MATERNAL" && (
+        <p className="mt-2 text-xs text-slate-600">
+          등급별 점수 기준점입니다. 위험 등급은 모델 분류 결과와 입력값에 적용된 위험도 규칙으로 정해집니다.
+        </p>
       )}
       {points.length === 0 ? (
         <div className="mt-5 flex min-h-48 flex-col items-center justify-center rounded-xl bg-[#F7FAFB] text-center">

@@ -1,5 +1,5 @@
-import PatientDirectory from "./_components/PatientDirectory";
-export const instant = false;
+import { redirect } from "next/navigation";
+
 export default function Page() {
-  return <PatientDirectory />;
+  redirect("/patients");
 }

@@ -21,19 +21,24 @@ import { isPretermDistanceScore, pretermMaeByModel, riskTone } from "@/lib/docto
 export default function RiskTrends({ pregnancyId }: { pregnancyId: string }) {
   const { state } = useDoctor();
   const patient = findDoctorPatient(state, pregnancyId);
+  const search = useSearchParams();
+  const requestedId = Number(search.get("recordId"));
+  const recordId = Number.isSafeInteger(requestedId) && requestedId > 0 ? requestedId : undefined;
   const { records, schema, loading, error, refresh } = usePatientRecords(
     pregnancyId,
     Boolean(patient),
+    undefined,
+    undefined,
+    recordId,
   );
   const [kind, setKind] = useState<RiskKind>("MATERNAL");
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [recalculating, setRecalculating] = useState(false);
   const [actionMessage, setActionMessage] = useState("");
-  const search = useSearchParams();
   if (!patient) return <PatientUnavailable />;
   const selected =
     records.find(
-      (record) => record.id === (selectedId ?? Number(search.get("recordId"))),
+      (record) => record.id === (selectedId ?? recordId),
     ) ?? records.at(-1);
   const index = selected
     ? records.findIndex((record) => record.id === selected.id)
@@ -245,6 +250,7 @@ export default function RiskTrends({ pregnancyId }: { pregnancyId: string }) {
                 {prediction?.output_kind === "RISK_INDEX" && value != null && (
                   <RiskScoreContributions
                     features={schema.features}
+                    currentVisitValues={kind === "PRETERM" ? selected.feature_values : undefined}
                     contributions={prediction.explanation?.score_contributions}
                   />
                 )}
