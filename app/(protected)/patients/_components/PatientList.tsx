@@ -7,6 +7,7 @@ import DoctorPagination, { doctorListPageSize, lastPage } from "@/components/doc
 import { useDoctor } from "@/components/doctor/DoctorProvider";
 import {
   Badge,
+  Button,
   doctorListTitleClass,
   doctorListMetaClass,
   Field,
@@ -17,24 +18,37 @@ import {
 } from "@/components/doctor/DoctorUI";
 import { doctorDate, weekLabel, pregnancyStatusLabel } from "@/lib/doctor";
 
+const emptySearch = { name: "", babyName: "", pregnancyId: "", birthDate: "", phone: "" };
+const digits = (value: string) => value.replace(/\D/g, "");
+
 export default function PatientList() {
   const { state, loading, loadError } = useDoctor();
   const [filter, setFilter] = useState<"active" | "ended">("active");
   const [page, setPage] = useState(1);
   const pageSize = doctorListPageSize;
-  const [query, setQuery] = useState("");
-  const [birthDate, setBirthDate] = useState("");
+  const [search, setSearch] = useState(emptySearch);
+  const name = search.name.trim().toLowerCase();
+  const babyName = search.babyName.trim().toLowerCase();
+  const pregnancyId = search.pregnancyId.trim();
+  const phone = digits(search.phone);
+  const hasFilters = Boolean(name || babyName || pregnancyId || search.birthDate || search.phone.trim());
   const patients = state.patients.filter(
     (patient) =>
       patient.status === filter &&
-      (!birthDate || patient.birthDate === birthDate) &&
-      `${patient.name} ${patient.babyName} ${patient.id}`
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
+      patient.name.toLowerCase().includes(name) &&
+      patient.babyName.toLowerCase().includes(babyName) &&
+      (!pregnancyId || patient.id === pregnancyId) &&
+      (!search.birthDate || patient.birthDate === search.birthDate) &&
+      (!search.phone.trim() || (phone && digits(patient.phone ?? "").includes(phone))),
   );
 
+  function updateSearch(field: keyof typeof emptySearch, value: string) {
+    setSearch((current) => ({ ...current, [field]: value }));
+    setPage(1);
+  }
+
   const currentPage = Math.min(page, lastPage(patients.length, pageSize));
-  const listRef = useStablePageHeight(patients.length > pageSize, JSON.stringify([filter, query, birthDate]));
+  const listRef = useStablePageHeight(patients.length > pageSize, JSON.stringify([filter, search]));
   return (
     <>
       <PageHeader
@@ -70,25 +84,40 @@ export default function PatientList() {
             </button>
           ))}
         </div>
-        <div className="m-6 flex flex-wrap items-end gap-4">
-          <Field label="산모 이름·태명·임신 ID">
-            <input
-              value={query}
-              onChange={(event) => { setQuery(event.target.value); setPage(1); }}
-              placeholder="이름, 태명 또는 임신 ID 검색"
-              className={`${inputClass} min-w-64`}
-            />
+        <div role="search" aria-label="담당 산모 검색"
+          className="m-6 grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[repeat(5,minmax(0,1fr))_auto]">
+          <Field label="산모 이름">
+            <input type="search" value={search.name} placeholder="산모 이름"
+              onChange={(event) => updateSearch("name", event.target.value)} className={inputClass} />
+          </Field>
+          <Field label="태명">
+            <input type="search" value={search.babyName} placeholder="태명"
+              onChange={(event) => updateSearch("babyName", event.target.value)} className={inputClass} />
+          </Field>
+          <Field label="임신 ID">
+            <input type="text" inputMode="numeric" value={search.pregnancyId} placeholder="임신 ID"
+              onChange={(event) => updateSearch("pregnancyId", event.target.value)} className={inputClass} />
           </Field>
           <Field label="생년월일">
-            <input type="date" value={birthDate} onChange={(event) => { setBirthDate(event.target.value); setPage(1); }} className={inputClass} />
+            <input type="date" value={search.birthDate}
+              onChange={(event) => updateSearch("birthDate", event.target.value)} className={inputClass} />
           </Field>
+          <Field label="전화번호">
+            <input type="tel" value={search.phone} placeholder="전화번호 또는 뒷자리"
+              onChange={(event) => updateSearch("phone", event.target.value)} className={inputClass} />
+          </Field>
+          <Button variant="secondary" className="justify-self-start whitespace-nowrap" disabled={!hasFilters}
+            onClick={() => { setSearch(emptySearch); setPage(1); }}>
+            초기화
+          </Button>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[42rem] text-left text-sm">
+          <table className="w-full min-w-[50rem] text-left text-sm">
             <thead className="border-y border-[#EDF1F3] bg-[#FAFBFC] text-xs text-[#8297A2]">
               <tr>
                 {[
                   "산모",
+                  "전화번호",
                   filter === "ended" ? "종료일 기준 주수" : "임신 주수",
                   "출산 예정일",
                   ...(filter === "ended" ? ["종료일"] : []),
@@ -118,6 +147,7 @@ export default function PatientList() {
                       {patient.birthDate && ` · ${doctorDate(patient.birthDate)}`}
                     </p>
                   </td>
+                  <td className="whitespace-nowrap px-6 tabular-nums">{patient.phone?.trim() || "—"}</td>
                   <td className="px-6">{weekLabel(patient)}</td>
                   <td className="px-6 py-3">
                     <dl className="space-y-1.5 text-xs">
@@ -165,7 +195,7 @@ export default function PatientList() {
           patients.length === 0 && (
             <EmptyState
               title={
-                query || birthDate ? "검색 결과가 없습니다" : "해당 상태의 산모가 없습니다"
+                hasFilters ? "검색 결과가 없습니다" : "해당 상태의 산모가 없습니다"
               }
               description="수락한 임신만 담당 목록에 표시됩니다."
             />
