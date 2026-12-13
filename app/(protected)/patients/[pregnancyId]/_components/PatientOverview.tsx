@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import DoctorPagination from "@/components/doctor/DoctorPagination";
 import { useDoctor } from "@/components/doctor/DoctorProvider";
 import {
   PatientNavigation,
@@ -30,12 +32,15 @@ export default function PatientOverview({
   const { state } = useDoctor();
   const context = usePatientContext(pregnancyId);
   const patient = findDoctorPatient(state, pregnancyId);
-  const { records, loading, error, refresh } = usePatientRecords(
+  const [recordPage, setRecordPage] = useState(1);
+  const { records, firstRecord, loading, error, refresh, total, currentPage } = usePatientRecords(
     pregnancyId,
     Boolean(patient),
+    recordPage,
+    1,
   );
   if (!patient) return <PatientUnavailable />;
-  const latest = records.at(-1);
+  const selectedRecord = records[0];
   return (
     <>
       <PatientNavigation patient={patient} />
@@ -58,12 +63,12 @@ export default function PatientOverview({
           {
             label: "최근 검진",
             icon: FileText,
-            value: loading
-              ? "확인 중"
-              : error
-                ? "조회 실패"
-                : latest
-                  ? doctorDate(latest.visited_at)
+            value: firstRecord
+              ? doctorDate(firstRecord.visited_at)
+              : loading
+                ? "확인 중"
+                : error
+                  ? "조회 실패"
                   : "기록 없음",
           },
         ].map(({ label, value, prediction, icon: Icon }) => (
@@ -100,11 +105,12 @@ export default function PatientOverview({
           </button>
         </div>
       )}
-      <div className="grid grid-cols-[minmax(0,1.7fr)_minmax(280px,1fr)] items-start gap-6">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.7fr)_minmax(280px,1fr)]">
         <div className="space-y-6">
           <PatientSymptoms context={context} />
           <Card
             title="최근 검진 기록"
+            stablePageKey={pregnancyId}
             action={
               <Link
                 href={`/patients/${pregnancyId}/records`}
@@ -113,32 +119,36 @@ export default function PatientOverview({
                 기록 조회
               </Link>
             }
+            footer={!error && total != null && (
+              <DoctorPagination label="개요 최근 검진 기록 페이지" page={currentPage} pageSize={1}
+                total={total} onPageChange={setRecordPage} disabled={loading} bordered={false} />
+            )}
           >
-            {loading ? (
+            {loading && !selectedRecord ? (
               <p role="status" className="py-8 text-sm text-[#879BA6]">
                 검진 기록을 확인하고 있습니다.
               </p>
-            ) : latest ? (
+            ) : selectedRecord ? (
               <>
                 <p className="text-xs text-[#879BA6]">
-                  {doctorDate(latest.visited_at)} · #{latest.id}
+                  {doctorDate(selectedRecord.visited_at)} · #{selectedRecord.id}
                 </p>
-                <h2 className="mt-3 font-semibold">{latest.title}</h2>
-                <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-[#6F8793]">
-                  {latest.notes || "검진 내용 미입력"}
+                <h2 className="mt-3 break-words font-semibold">{selectedRecord.title}</h2>
+                <p className="mt-4 line-clamp-3 whitespace-pre-wrap break-words text-sm leading-7 text-[#6F8793]">
+                  {selectedRecord.notes || "검진 내용 미입력"}
                 </p>
                 <dl className="mt-5 flex flex-wrap gap-6 border-t border-[#E7EDF1] pt-5 text-sm">
                   <div>
                     <dt className="text-xs text-[#879BA6]">혈압</dt>
                     <dd className="mt-2">
-                      {latest.feature_values.systolic_bp_mmhg ?? "—"}/
-                      {latest.feature_values.diastolic_bp_mmhg ?? "—"} mmHg
+                      {selectedRecord.feature_values.systolic_bp_mmhg ?? "—"}/
+                      {selectedRecord.feature_values.diastolic_bp_mmhg ?? "—"} mmHg
                     </dd>
                   </div>
                   <div>
                     <dt className="text-xs text-[#879BA6]">체중</dt>
                     <dd className="mt-2">
-                      {latest.feature_values.maternal_weight_kg ?? "—"} kg
+                      {selectedRecord.feature_values.maternal_weight_kg ?? "—"} kg
                     </dd>
                   </div>
                 </dl>
@@ -151,10 +161,11 @@ export default function PatientOverview({
                 />
               )
             )}
+
           </Card>
-          <PatientContacts context={context} patient={patient} />
         </div>
         <div className="space-y-6">
+          <PatientContacts context={context} patient={patient} />
           <NextAppointment pregnancyId={pregnancyId} />
           <Card title="입력값·위험 분석">
             <p className="text-sm leading-7 text-[#6F8793]">

@@ -1,5 +1,6 @@
 "use client";
 
+import useStablePageHeight from "./useStablePageHeight";
 import Link from "next/link";
 import {
   cloneElement,
@@ -12,6 +13,9 @@ import {
   type ReactNode,
 } from "react";
 import { ArrowLeft, Inbox, X } from "lucide-react";
+
+export const doctorListTitleClass = "text-sm font-semibold leading-5 text-[#294451]";
+export const doctorListMetaClass = "text-xs font-normal leading-4 text-[#58727F]";
 
 export const inputClass =
   "w-full rounded-xl border border-[#DCE5E9] bg-white px-3.5 py-3 text-sm text-[#203B48] outline-none placeholder:text-[#A1AFB7] focus:border-[#188D88] focus:ring-2 focus:ring-[#188D88]/10 disabled:bg-[#F3F6F7]";
@@ -130,22 +134,28 @@ export function Card({
   description,
   action,
   children,
+  footer,
+  stablePageKey,
   className = "",
 }: {
   title?: string;
   description?: string;
   action?: ReactNode;
   children: ReactNode;
+  footer?: ReactNode;
+  stablePageKey?: string;
   className?: string;
 }) {
+  const ref = useStablePageHeight(stablePageKey !== undefined, stablePageKey);
   return (
     <section
-      className={`rounded-2xl border border-[#E1E8EC] bg-white ${className}`}
+      ref={ref}
+      className={`flex min-w-0 flex-col rounded-2xl border border-[#E1E8EC] bg-white ${className}`}
     >
       {(title || action) && (
         <div className="flex items-center justify-between gap-4 px-6 pb-0 pt-6">
           <div>
-            {title && <h2 className="font-bold text-[#294451]">{title}</h2>}
+            {title && <h2 className="text-base font-semibold leading-6 text-[#294451]">{title}</h2>}
             {description && (
               <p className="mt-1 text-xs leading-5 text-[#8A9CA5]">
                 {description}
@@ -155,7 +165,8 @@ export function Card({
           {action}
         </div>
       )}
-      <div className="p-6">{children}</div>
+      <div className={footer ? "flex-1 px-6 pt-6 pb-3" : "flex-1 p-6"}>{children}</div>
+      {footer && <div className="px-6 pb-2">{footer}</div>}
     </section>
   );
 }
