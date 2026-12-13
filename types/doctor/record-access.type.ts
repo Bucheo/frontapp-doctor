@@ -36,12 +36,6 @@ export interface DirectoryOverview {
   latest_record: DoctorRecordDTO | null;
   next_appointment: { scheduled_at: string; title: string } | null;
 }
-export interface DirectoryResult {
-  items: DirectoryPatient[];
-  total: number;
-  page: number;
-  page_size: number;
-}
 export interface SharedRecordSummary {
   id: number;
   title: string;

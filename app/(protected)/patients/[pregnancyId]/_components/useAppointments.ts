@@ -12,6 +12,7 @@ export default function useAppointments(
   scope: AppointmentScope = "upcoming",
   page = 1,
   size = 20,
+  keepPreviousPage = false,
 ) {
   const [revision, setRevision] = useState(0);
   useEffect(() => {
@@ -46,7 +47,7 @@ export default function useAppointments(
     return () => controller.abort();
   }, [id, enabled, scope, page, size, key]);
   return {
-    data: result?.key === key ? result.data : undefined,
+    data: result?.key === key || (keepPreviousPage && result?.key.startsWith(`${id}:${scope}:`)) ? result?.data : undefined,
     error: result?.key === key ? result.error : undefined,
     loading: enabled && result?.key !== key,
     refresh: () => setRevision((value) => value + 1),

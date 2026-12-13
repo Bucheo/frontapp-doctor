@@ -1,5 +1,8 @@
 "use client";
 
+import useStablePageHeight from "@/components/doctor/useStablePageHeight";
+import DoctorPagination from "@/components/doctor/DoctorPagination";
+
 import { publicExamNotes } from "@/lib/doctor";
 import { useEffect, useState } from "react";
 import {
@@ -97,6 +100,7 @@ export default function RecordHistory({
   }, [pregnancyId, recordId, page, key, enabled, sharedAccess]);
   const current = result?.key === key ? result : undefined;
   const data = current?.data;
+  const pageRegion = useStablePageHeight(true, `${pregnancyId}:${recordId}`);
   const selected =
     data?.revisions.find((row) => row.record_version === selectedVersion) ??
     data?.revisions[0];
@@ -122,7 +126,7 @@ export default function RecordHistory({
           : String(raw);
   if (!sharedAccess && !patient) return <PatientUnavailable />;
   return (
-    <>
+    <div ref={pageRegion} className="flex flex-col">
       {!sharedAccess && patient ? (
         <PatientNavigation patient={patient} />
       ) : (
@@ -377,35 +381,15 @@ export default function RecordHistory({
               </Card>
             </div>
           </div>
-          {data && (data.total > data.page_size || page > 1) && (
-            <div className="mt-6 flex items-center justify-center gap-4">
-              <Button
-                variant="secondary"
-                disabled={page === 1}
-                onClick={() => {
-                  setPage((p) => p - 1);
-                  setSelectedVersion(undefined);
-                }}
-              >
-                이전 이력 페이지
-              </Button>
-              <span className="text-sm">
-                {page} / {Math.max(1, Math.ceil(data.total / data.page_size))}
-              </span>
-              <Button
-                variant="secondary"
-                disabled={page * data.page_size >= data.total}
-                onClick={() => {
-                  setPage((p) => p + 1);
-                  setSelectedVersion(undefined);
-                }}
-              >
-                다음 이력 페이지
-              </Button>
-            </div>
+          {data && (
+            <DoctorPagination label="검진 정정 이력 페이지" page={page} pageSize={data.page_size}
+              total={data.total} onPageChange={(nextPage) => {
+                setPage(nextPage);
+                setSelectedVersion(undefined);
+              }} />
           )}
         </>
       )}
-    </>
+    </div>
   );
 }

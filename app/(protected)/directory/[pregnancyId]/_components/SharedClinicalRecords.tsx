@@ -1,4 +1,7 @@
 "use client";
+
+import useStablePageHeight from "@/components/doctor/useStablePageHeight";
+import DoctorPagination, { doctorListPageSize } from "@/components/doctor/DoctorPagination";
 import Link from "next/link";
 import { publicExamNotes } from "@/lib/doctor";
 import { useEffect, useState } from "react";
@@ -172,7 +175,7 @@ export default function SharedClinicalRecords({
   const search = useSearchParams();
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
-  const [selectedId, setSelectedId] = useState<number>();
+  const [selectedId, setSelectedId] = useState<number | null>();
   const [denied, setDenied] = useState("");
   const key = `${pregnancyId}:${page}:${revision}`;
   const [result, setResult] = useState<{
@@ -182,7 +185,7 @@ export default function SharedClinicalRecords({
   }>();
   useEffect(() => {
     const controller = new AbortController();
-    getSharedRecordsApi(pregnancyId, page, controller.signal)
+    getSharedRecordsApi(pregnancyId, page, doctorListPageSize, controller.signal)
       .then((data) => {
         if (!controller.signal.aborted) setResult({ key, data });
       })
@@ -198,20 +201,20 @@ export default function SharedClinicalRecords({
       });
     return () => controller.abort();
   }, [pregnancyId, page, key]);
+  const pageRegion = useStablePageHeight(true, pregnancyId);
   const current = result?.key === key ? result : undefined;
   const requestedId = Number(search.get("recordId"));
-  const selectedIdToRead =
-    selectedId ??
-    (Number.isSafeInteger(requestedId) && requestedId > 0
+  const selectedIdToRead = selectedId
+    ?? (selectedId === undefined && Number.isSafeInteger(requestedId) && requestedId > 0
       ? requestedId
       : current?.data?.records[0]?.id);
   return (
-    <>
+    <div ref={pageRegion} className="flex flex-col">
       <Link
-        href="/directory"
+        href={`/directory/${pregnancyId}`}
         className="mb-5 inline-block text-sm text-[#8297A2]"
       >
-        ← 산모 조회로
+        ← 산모 상세로
       </Link>
       <PageHeader
         title="산모 검진 기록"
@@ -238,7 +241,7 @@ export default function SharedClinicalRecords({
             {current.error || denied}
           </p>
           <p className="mt-4 text-sm text-[#8297A2]">
-            산모 조회로 돌아가 대상을 확인하거나 다시 로그인해 주세요.
+            산모 상세로 돌아가 대상을 확인하거나 다시 로그인해 주세요.
           </p>
         </Card>
       ) : (
@@ -257,7 +260,7 @@ export default function SharedClinicalRecords({
                 />
               </Card>
             ) : (
-              <div className="grid items-start gap-6 grid-cols-[280px_minmax(0,1fr)]">
+              <div className="grid items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
                 <nav
                   aria-label="검진 선택"
                   className="overflow-hidden rounded-2xl border border-[#E0E8EC] bg-white"
@@ -273,7 +276,7 @@ export default function SharedClinicalRecords({
                       <time className="text-xs text-[#8297A2]">
                         {doctorDate(row.visited_at)} · v{row.record_version}
                       </time>
-                      <span className="mt-2 block text-sm font-semibold">
+                      <span className="mt-1 line-clamp-2 break-words text-sm font-semibold leading-5 text-[#294451]" title={row.title}>
                         {row.title}
                       </span>
                       <span className="mt-2 block text-xs leading-6 text-[#8297A2]">
@@ -292,40 +295,12 @@ export default function SharedClinicalRecords({
                 )}
               </div>
             )}
-            {(current.data.total > current.data.page_size || page > 1) && (
-              <div className="mt-6 flex items-center justify-center gap-4">
-                <Button
-                  variant="secondary"
-                  disabled={page === 1}
-                  onClick={() => {
-                    setPage((p) => p - 1);
-                    setSelectedId(undefined);
-                  }}
-                >
-                  이전
-                </Button>
-                <span className="text-sm">
-                  {page} /{" "}
-                  {Math.max(
-                    1,
-                    Math.ceil(current.data.total / current.data.page_size),
-                  )}
-                </span>
-                <Button
-                  variant="secondary"
-                  disabled={page * current.data.page_size >= current.data.total}
-                  onClick={() => {
-                    setPage((p) => p + 1);
-                    setSelectedId(undefined);
-                  }}
-                >
-                  다음
-                </Button>
-              </div>
-            )}
+            <DoctorPagination label="공유 검진 기록 페이지" page={current.data.page}
+              pageSize={current.data.page_size} total={current.data.total}
+              onPageChange={(nextPage) => { setPage(nextPage); setSelectedId(null); }} />
           </>
         )
       )}
-    </>
+    </div>
   );
 }

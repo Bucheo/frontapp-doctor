@@ -38,5 +38,5 @@ export const cancelAppointmentApi = (
   request<DoctorAppointment>(`${base(id)}/${appointmentId}/cancel`, "POST", {
     expected_version,
   });
-export const todayAppointmentsApi = (signal?: AbortSignal) =>
-  request<TodayAppointments>("/appointments/today", "GET", undefined, signal);
+export const todayAppointmentsApi = (signal?: AbortSignal, page = 1, pageSize = 20) =>
+  request<TodayAppointments>(`/appointments/today?page=${page}&page_size=${pageSize}`, "GET", undefined, signal);
