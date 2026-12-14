@@ -20,6 +20,10 @@ export interface DoctorCareRequestDTO {
   pregnancy_id: number;
   mother_name: string;
   requested_at: string;
+  mother_birth_date?: string | null;
+  mother_phone_last4?: string | null;
+  weeks?: number | null;
+  days?: number | null;
 }
 
 export interface DoctorConnectionsDTO {

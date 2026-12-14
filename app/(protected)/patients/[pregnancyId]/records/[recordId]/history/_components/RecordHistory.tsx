@@ -150,7 +150,7 @@ export default function RecordHistory({
           <LinkButton
             href={
               sharedAccess
-                ? `/directory/${pregnancyId}?recordId=${recordId}`
+                ? `/directory/${pregnancyId}/records?recordId=${recordId}`
                 : `/patients/${pregnancyId}/records?recordId=${recordId}`
             }
             secondary

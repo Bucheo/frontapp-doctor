@@ -10,13 +10,13 @@ export const dashboardActionClass =
 export default function DashboardList({
   items,
 }: {
-  items: { id: number | string; href: string; title: string; meta: string; details?: ReactNode }[];
+  items: { id: number | string; href: string; title: string; meta: string; details?: ReactNode; actions?: ReactNode }[];
 }) {
   return (
     <ul className="divide-y divide-[#E7EDF1]">
-      {items.map(({ id, href, title, meta, details }) => (
-        <li key={id}>
-          <Link href={href} className="flex min-h-17 items-center gap-4 px-1 py-3 hover:bg-[#F4FAF9] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#168B86]">
+      {items.map(({ id, href, title, meta, details, actions }) => (
+        <li key={id} className="relative flex items-center gap-2 hover:bg-[#F4FAF9] focus-within:bg-[#F4FAF9]">
+          <Link href={href} className="flex min-h-17 min-w-0 flex-1 items-center gap-4 px-1 py-3 after:absolute after:inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#168B86]">
             <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-5 gap-y-2">
               <div className="min-w-0 flex-[1_1_10rem]">
                 <p title={title} className={`truncate ${doctorListTitleClass}`}>{title}</p>
@@ -24,8 +24,9 @@ export default function DashboardList({
               </div>
               {details && <div className="max-w-full shrink-0">{details}</div>}
             </div>
-            <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-[#58727F]" />
+            {!actions && <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-[#58727F]" />}
           </Link>
+          {actions && <div className="relative z-10 flex shrink-0 items-center gap-2 pr-1">{actions}</div>}
         </li>
       ))}
     </ul>

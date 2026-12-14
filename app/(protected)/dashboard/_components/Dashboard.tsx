@@ -10,13 +10,17 @@ import { Link2, UsersRound } from "lucide-react";
 import DashboardList, { dashboardActionClass, dashboardPageSize } from "./DashboardList";
 import { doctorDate, weekLabel } from "@/lib/doctor";
 import { useDoctor } from "@/components/doctor/DoctorProvider";
+import CareRequestActions from "@/components/doctor/CareRequestActions";
+import useCareRequestDecision from "@/components/doctor/useCareRequestDecision";
 import {
   EmptyState,
   PageHeader,
 } from "@/components/doctor/DoctorUI";
 
 export default function Dashboard() {
-  const { state, requests, loading, loadError } = useDoctor();
+  const { state, requests, loading, refreshing, loadError } = useDoctor();
+  const { busy, error, decide } = useCareRequestDecision();
+  const requestActionsDisabled = refreshing || busy !== null;
   const active = state.patients.filter(
     (patient) => patient.status === "active",
   );
@@ -87,18 +91,27 @@ export default function Dashboard() {
           }
           footer={!loading && !loadError && (
             <DoctorPagination label="대시보드 연결 요청 페이지" page={requestsPage} pageSize={dashboardPageSize}
-              total={requests.length} onPageChange={setRequestPage} />
+              total={requests.length} onPageChange={setRequestPage} disabled={requestActionsDisabled} />
           )}
         >
+          {error && <p role="alert" className="mb-3 text-sm text-red-700">{error}</p>}
           {!loading && !loadError && requests.length === 0 ? (
             <EmptyState title="새로운 연결 요청이 없습니다"
               description="산모가 의료진을 선택해 연결을 요청하면 여기에 표시됩니다." />
           ) : (
             <DashboardList items={requests.slice((requestsPage - 1) * dashboardPageSize, requestsPage * dashboardPageSize).map((request) => ({
               id: request.id,
-              href: `/directory/${request.pregnancy_id}`,
+              href: `/patients/connect?requestId=${request.id}`,
               title: request.mother_name,
               meta: `임신 ID ${request.pregnancy_id} · 요청일 ${doctorDate(request.requested_at)}`,
+              actions: (
+                <CareRequestActions
+                  request={request}
+                  busy={busy === request.id}
+                  disabled={requestActionsDisabled}
+                  onDecision={decide}
+                />
+              ),
             }))} />
           )}
         </DashboardCard>
