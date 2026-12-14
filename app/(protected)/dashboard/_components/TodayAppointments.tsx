@@ -1,10 +1,12 @@
 "use client";
 import Link from "next/link";
+import { CalendarPlus } from "lucide-react";
+import DashboardCard from "./DashboardCard";
 import DashboardList, { dashboardActionClass, dashboardPageSize } from "./DashboardList";
 import { useEffect, useState } from "react";
 import DoctorPagination from "@/components/doctor/DoctorPagination";
 import { todayAppointmentsApi } from "@/api/doctor/doctor-appointment.api";
-import { Badge, Card, EmptyState } from "@/components/doctor/DoctorUI";
+import { EmptyState } from "@/components/doctor/DoctorUI";
 import { appointmentDate } from "@/lib/doctor-appointment";
 import type { TodayAppointments as TodayDTO } from "@/types/doctor/doctor-appointment.type";
 export default function TodayAppointments() {
@@ -34,13 +36,14 @@ export default function TodayAppointments() {
   const current = result;
   const updating = current?.key !== key;
   return (
-    <Card
-      title="오늘의 방문 일정" stablePageKey=""
+    <DashboardCard
+      title="오늘의 방문 일정"
+      count={current?.data?.total}
       action={
-        <div className="flex items-center gap-3">
-          <Badge>{current?.data?.total ?? "—"}건</Badge>
-          <Link href="/patients" className={dashboardActionClass}>방문 일정 등록 →</Link>
-        </div>
+        <Link href="/patients" className={dashboardActionClass}>
+          <CalendarPlus size={16} aria-hidden="true" />
+          방문 일정 등록
+        </Link>
       }
       footer={current?.data && (
         <DoctorPagination label="오늘 방문 일정 페이지" page={current.data.page} pageSize={current.data.page_size}
@@ -74,7 +77,6 @@ export default function TodayAppointments() {
           meta: appointmentDate(row.scheduled_at),
         })) ?? []} />
       )}
-
-    </Card>
+    </DashboardCard>
   );
 }
