@@ -3,16 +3,15 @@
 import Link from "next/link";
 import { useState } from "react";
 import DoctorPagination, { lastPage } from "@/components/doctor/DoctorPagination";
+import DashboardCard from "./DashboardCard";
 import TodayAppointments from "./TodayAppointments";
 import RecentRecords from "./RecentRecords";
 import { Link2, UsersRound } from "lucide-react";
 import DashboardList, { dashboardActionClass, dashboardPageSize } from "./DashboardList";
-import { doctorDate } from "@/lib/doctor";
+import { doctorDate, weekLabel } from "@/lib/doctor";
 import { useDoctor } from "@/components/doctor/DoctorProvider";
 import {
-  Card,
   EmptyState,
-  LinkButton,
   PageHeader,
 } from "@/components/doctor/DoctorUI";
 
@@ -30,59 +29,16 @@ export default function Dashboard() {
       <PageHeader
         title={`안녕하세요, ${state.profile.name} 선생님`}
         description="담당 산모와 새로운 연결 요청을 확인하세요."
-        action={
-          <LinkButton href="/patients/connect">
-            <Link2 size={16} />
-            연결 요청 확인
-          </LinkButton>
-        }
       />
-      <div className="mb-7 grid gap-6 grid-cols-2">
-        {[
-          {
-            label: "관리 중인 산모",
-            value: active.length,
-            unit: "명",
-            icon: UsersRound,
-            href: "/patients",
-          },
-          {
-            label: "수락 대기 중인 요청",
-            value: requests.length,
-            unit: "건",
-            icon: Link2,
-            href: "/patients/connect",
-          },
-        ].map(({ label, value, unit, icon: Icon, href }) => (
-          <section
-            key={label}
-            className="rounded-2xl border border-[#E1E8EC] bg-white p-7"
-          >
-            <div className="flex items-center justify-between text-sm text-[#8297A2]">
-              {label}
-              <Link
-                href={href}
-                aria-label={`${label} 보기`}
-                className="-m-2 inline-flex rounded-lg p-2 text-[#168B86] hover:bg-[#EDF7F5] focus-visible:outline-2 focus-visible:outline-[#168B86]"
-              >
-                <Icon size={20} aria-hidden="true" />
-              </Link>
-            </div>
-            <p className="mt-6 text-4xl font-semibold">
-              {loading || loadError ? "—" : value}
-              <span className="ml-2 text-sm font-normal text-[#8297A2]">
-                {unit}
-              </span>
-            </p>
-          </section>
-        ))}
-      </div>
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <Card
-          title="담당 산모" stablePageKey=""
+        <DashboardCard
+          title="담당 산모"
+          count={loading || loadError ? undefined : active.length}
+          unit="명"
           action={
-            <Link href="/patients" className={dashboardActionClass}>
-              전체 보기 →
+            <Link href="/patients" aria-label="담당 산모 전체 보기" className={dashboardActionClass}>
+              <UsersRound size={16} aria-hidden="true" />
+              전체 보기
             </Link>
           }
           footer={!loading && !loadError && (
@@ -100,15 +56,34 @@ export default function Dashboard() {
               id: patient.id,
               href: `/patients/${patient.id}`,
               title: patient.name,
-              meta: `임신 ID ${patient.id}`,
+              meta: [weekLabel(patient), patient.babyName, `임신 ID ${patient.id}`].filter(Boolean).join(" · "),
+              details: (
+                <dl className="space-y-1 text-xs leading-4">
+                  <div className="flex flex-wrap gap-x-2">
+                    <dt className="text-[#58727F]">40주 기준 예정일</dt>
+                    <dd className="tabular-nums">{doctorDate(patient.dueDateAt40Weeks)}</dd>
+                  </div>
+                  <div className="flex flex-wrap gap-x-2">
+                    <dt className="text-[#58727F]">예측 분만일</dt>
+                    <dd className="tabular-nums">{doctorDate(patient.predictedDeliveryDate)}</dd>
+                  </div>
+                </dl>
+              ),
             }))} />
           )}
-
-        </Card>
-        <Card
-          title="연결 요청" stablePageKey=""
+        </DashboardCard>
+        <DashboardCard
+          title="연결 요청"
+          count={loading || loadError ? undefined : requests.length}
           action={
-            <Link href="/patients/connect" className={dashboardActionClass}>전체 보기 →</Link>
+            <Link
+              href="/patients/connect"
+              aria-label="연결 요청 전체 보기"
+              className={dashboardActionClass}
+            >
+              <Link2 size={16} aria-hidden="true" />
+              전체 보기
+            </Link>
           }
           footer={!loading && !loadError && (
             <DoctorPagination label="대시보드 연결 요청 페이지" page={requestsPage} pageSize={dashboardPageSize}
@@ -126,7 +101,7 @@ export default function Dashboard() {
               meta: `임신 ID ${request.pregnancy_id} · 요청일 ${doctorDate(request.requested_at)}`,
             }))} />
           )}
-        </Card>
+        </DashboardCard>
         <TodayAppointments />
         <RecentRecords />
       </div>

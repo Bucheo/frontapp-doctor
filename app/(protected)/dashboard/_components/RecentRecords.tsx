@@ -1,9 +1,11 @@
 "use client";
+import { RefreshCw } from "lucide-react";
+import DashboardCard from "./DashboardCard";
 import DashboardList, { dashboardActionClass, dashboardPageSize } from "./DashboardList";
 import { useEffect, useState } from "react";
 import DoctorPagination from "@/components/doctor/DoctorPagination";
 import { getRecentRecordsApi } from "@/api/doctor/doctor-record.api";
-import { Badge, Card, EmptyState } from "@/components/doctor/DoctorUI";
+import { EmptyState } from "@/components/doctor/DoctorUI";
 import { doctorDate } from "@/lib/doctor";
 
 type Result = Awaited<ReturnType<typeof getRecentRecordsApi>>;
@@ -37,16 +39,15 @@ export default function RecentRecords() {
   const current = result;
   const updating = current?.key !== key;
   return (
-    <Card
-      title="최근 검진 기록" stablePageKey=""
+    <DashboardCard
+      title="최근 검진 기록"
+      count={current?.data?.total}
       action={
-        <div className="flex items-center gap-3">
-          <Badge>{current?.data?.total ?? "—"}건</Badge>
-          <button type="button" className={dashboardActionClass}
-            onClick={() => { setPage(1); setRevision((v) => v + 1); }}>
-            새로고침
-          </button>
-        </div>
+        <button type="button" className={dashboardActionClass}
+          onClick={() => { setPage(1); setRevision((v) => v + 1); }}>
+          <RefreshCw size={16} aria-hidden="true" />
+          새로고침
+        </button>
       }
       footer={current?.data && (
         <DoctorPagination label="최근 검진 기록 페이지" page={current.data.page} pageSize={current.data.page_size}
@@ -74,7 +75,6 @@ export default function RecentRecords() {
           meta: `${doctorDate(record.visited_at)} · 임신 ID ${record.pregnancy_id}`,
         }))} />
       )}
-
-    </Card>
+    </DashboardCard>
   );
 }

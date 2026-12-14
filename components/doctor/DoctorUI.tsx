@@ -136,6 +136,7 @@ export function Card({
   children,
   footer,
   stablePageKey,
+  titleClassName = "text-base leading-6",
   className = "",
 }: {
   title?: string;
@@ -144,6 +145,7 @@ export function Card({
   children: ReactNode;
   footer?: ReactNode;
   stablePageKey?: string;
+  titleClassName?: string;
   className?: string;
 }) {
   const ref = useStablePageHeight(stablePageKey !== undefined, stablePageKey);
@@ -155,7 +157,7 @@ export function Card({
       {(title || action) && (
         <div className="flex items-center justify-between gap-4 px-6 pb-0 pt-6">
           <div>
-            {title && <h2 className="text-base font-semibold leading-6 text-[#294451]">{title}</h2>}
+            {title && <h2 className={`font-semibold text-[#294451] ${titleClassName}`}>{title}</h2>}
             {description && (
               <p className="mt-1 text-xs leading-5 text-[#8A9CA5]">
                 {description}
