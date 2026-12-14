@@ -1,9 +1,21 @@
+import { useEffect, useRef } from "react";
 import type {
   DoctorRecordDTO,
   RiskKind,
   RiskPredictionDTO,
 } from "@/types/doctor/doctor-record.type";
 import { isPretermDistanceScore, pretermBands, riskTone, riskTones } from "@/lib/doctor-risk";
+
+const DAY_MS = 86_400_000;
+
+function visitWeek(visitedAt: string, dueDateAt40Weeks: string) {
+  const visitDay = Date.parse(`${visitedAt.slice(0, 10)}T00:00:00Z`);
+  const dueDay = Date.parse(`${dueDateAt40Weeks.slice(0, 10)}T00:00:00Z`);
+  const days = 280 + (visitDay - dueDay) / DAY_MS;
+  return Number.isInteger(days) && days >= 0
+    ? `${Math.floor(days / 7)}주 ${days % 7}일`
+    : null;
+}
 
 const graphY = (value: number) => 170 - value * 1.4;
 const maternalLegend = [
@@ -46,48 +58,58 @@ export default function RiskGraph({
   records,
   kind,
   selectedId,
+  dueDateAt40Weeks,
   onSelect,
 }: {
   records: DoctorRecordDTO[];
   kind: RiskKind;
   selectedId?: number;
+  dueDateAt40Weeks: string;
   onSelect: (id: number) => void;
 }) {
-  const recent = [...records]
-    .reverse()
-    .map((record) => record.predictions.find((run) => run.risk_kind === kind))
-    .find((run) => predictionValue(run) !== null);
-  const selectedRun = records.find((record) => record.id === selectedId)
-    ?.predictions.find((run) => run.risk_kind === kind);
+  const scrollRegion = useRef<HTMLDivElement>(null);
+  const minWidth = Math.max(620, 120 + (records.length - 1) * 82);
+  const graphWidth = Math.max(850, minWidth);
+  const visits = records.map((record, index) => ({
+    record,
+    run: record.predictions.find((item) => item.risk_kind === kind),
+    week: visitWeek(record.visited_at, dueDateAt40Weeks),
+    x: records.length === 1 ? graphWidth / 2 : 60 + index * (graphWidth - 120) / (records.length - 1),
+  }));
+  const selectedVisit = visits.find(({ record }) => record.id === selectedId);
+  const selectedRun = selectedVisit?.run;
+  const selectedX = selectedVisit?.x;
+
+  useEffect(() => {
+    const region = scrollRegion.current;
+    if (!region || selectedX === undefined || region.scrollWidth <= region.clientWidth) return;
+
+    const x = selectedX * region.scrollWidth / graphWidth;
+    if (x - 32 < region.scrollLeft || x + 32 > region.scrollLeft + region.clientWidth) {
+      region.scrollLeft = x - region.clientWidth / 2;
+    }
+  }, [graphWidth, selectedX]);
+  const recent = visits.findLast(({ run }) => predictionValue(run) !== null)?.run;
   const latest = predictionValue(selectedRun) === null ? recent : selectedRun;
   // 입력·출력 정의와 모델 버전이 다른 결과는 같은 선으로 연결하지 않습니다.
-  const points = records
-    .map((record, index) => ({
-      record,
-      index,
-      run: record.predictions.find((run) => run.risk_kind === kind),
-    }))
-    .filter(
-      (point) =>
-        predictionValue(point.run) !== null &&
-        point.run?.model_version === latest?.model_version &&
-        point.run?.feature_schema_version === latest?.feature_schema_version &&
-        point.run?.output_kind === latest?.output_kind &&
-        point.run?.output_definition === latest?.output_definition,
-    )
-    .map((point) => ({
-      ...point,
-      x: records.length === 1 ? 550 : 60 + (point.index / (records.length - 1)) * 980,
-      y: graphY(predictionValue(point.run)!),
-      tone: riskTone(point.run),
-    }));
-  const labelInterval = Math.max(1, Math.ceil(points.length / 7));
+  const plottedVisits = visits.map((visit) => {
+    const { run } = visit;
+    const score = predictionValue(run);
+    const y = score !== null &&
+      run?.model_version === latest?.model_version &&
+      run?.feature_schema_version === latest?.feature_schema_version &&
+      run?.output_kind === latest?.output_kind &&
+      run?.output_definition === latest?.output_definition
+      ? graphY(score)
+      : null;
+    return { ...visit, score, y };
+  });
+  const linePoints = plottedVisits.filter(({ y }) => y !== null);
   const legend = isPretermDistanceScore(latest)
     ? pretermLegend.map(({ tone, range }) => ({ tone, label: tone.label, range }))
     : kind === "MATERNAL"
       ? maternalLegend
       : [];
-  const selectedPoint = points.find((p) => p.record.id === selectedId);
   return (
     <section className="rounded-2xl border border-[#E0E8EC] bg-white p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -116,110 +138,102 @@ export default function RiskGraph({
           등급별 점수 기준점입니다. 위험 등급은 모델 분류 결과와 입력값에 적용된 위험도 규칙으로 정해집니다.
         </p>
       )}
-      {points.length === 0 ? (
+      {records.length === 0 ? (
         <div className="mt-5 flex min-h-48 flex-col items-center justify-center rounded-xl bg-[#F7FAFB] text-center">
-          <p className="font-medium text-[#58727F]">
-            아직 예측된 결과가 없습니다
-          </p>
-          <p className="mt-3 text-sm text-[#879BA6]">
-            {selectedId ? predictionStatus(selectedRun) : "검진을 저장하면 결과를 확인할 수 있습니다."}
-          </p>
+          <p className="font-medium text-[#58727F]">아직 예측된 결과가 없습니다</p>
+          <p className="mt-3 text-sm text-[#879BA6]">검진을 저장하면 결과를 확인할 수 있습니다.</p>
         </div>
       ) : (
-        <svg
-          viewBox="0 0 1100 210"
-          role="img"
-          aria-label="같은 모델 버전의 검진별 예측 추이"
-          className="mt-4 w-full"
-        >
-          {[0, 25, 50, 75, 100].map((value) => (
-            <g key={value}>
-              <line
-                x1="60"
-                x2="1040"
-                y1={170 - value * 1.4}
-                y2={170 - value * 1.4}
-                stroke="#E3ECF0"
-                strokeDasharray="4 5"
-              />
-              <text
-                x="40"
-                y={175 - value * 1.4}
-                textAnchor="end"
-                fontSize="12"
-                fill="#8297A2"
-              >
-                {value}
-              </text>
-            </g>
-          ))}
-          {selectedPoint && (
-            <line x1={selectedPoint.x} x2={selectedPoint.x} y1="28" y2="181" stroke="#78969B" strokeDasharray="3 4" strokeWidth="1" />
-          )}
-          <polyline
-            points={points.map((p) => `${p.x},${p.y}`).join(" ")}
-            fill="none"
-            stroke="#8B9EA6"
-            strokeWidth="1.75"
-            strokeLinejoin="round"
-          />
-          {points.map((p, index) => {
-            const selected = p.record.id === selectedId;
-            const color = p.tone?.color ?? "#475569";
-            return (
-              <g key={p.record.id}>
-                <circle cx={p.x} cy={p.y} r={selected ? 5 : 3.75} fill={color} stroke="white" strokeWidth="1.25" />
-                {(index % labelInterval === 0 || selected) && (
-                  <>
-                    <text x={p.x} y={p.y - 11} textAnchor="middle" fontSize={selected ? 14 : 12} fontWeight={selected ? 650 : 500} fill={selected ? color : "#475569"}>
-                      {predictionValue(p.run)?.toFixed(1)}{p.run?.output_kind === "PROBABILITY" ? "%" : ""}
+        <>
+          <p className="mt-4 text-xs text-[#58727F]">
+            그래프의 점이나 날짜를 누르면 해당 검진 결과를 볼 수 있습니다.
+            {linePoints.length === 0 && " 아직 표시할 예측 점수가 없습니다."}
+          </p>
+          <div ref={scrollRegion} className="mt-2 overflow-x-auto">
+            <svg
+              viewBox={`0 0 ${graphWidth} 234`}
+              role="group"
+              aria-label="검진별 예측 추이와 날짜 선택"
+              className="block w-full"
+              style={{ minWidth }}
+            >
+              <g aria-hidden="true">
+                {[0, 25, 50, 75, 100].map((value) => (
+                  <g key={value}>
+                    <line x1="60" x2={graphWidth - 60} y1={graphY(value)} y2={graphY(value)} stroke="#E3ECF0" strokeDasharray="4 5" />
+                    <text x="40" y={graphY(value) + 4} textAnchor="end" fontSize="12" fill="#8297A2">
+                      {value}
                     </text>
-                    {selected && <rect x={p.x - 23} y="185" width="46" height="21" rx="5" fill="#EAF3F2" />}
-                    <text x={p.x} y="199" textAnchor="middle" fontSize="12" fontWeight={selected ? 650 : 400} fill={selected ? "#17645D" : "#475569"}>
-                      {p.record.visited_at.slice(5, 10)}
-                    </text>
-                  </>
+                  </g>
+                ))}
+                {linePoints.length > 1 && (
+                  <polyline
+                    points={linePoints.map(({ x, y }) => `${x},${y}`).join(" ")}
+                    fill="none"
+                    stroke="#8B9EA6"
+                    strokeWidth="1.75"
+                    strokeLinejoin="round"
+                  />
                 )}
               </g>
-            );
-          })}
-        </svg>
+              {plottedVisits.map(({ record, run, week, score, x, y }) => {
+                const selected = record.id === selectedId;
+                const color = riskTone(run)?.color ?? "#475569";
+                const scoreLabel = score === null
+                  ? predictionStatus(run)
+                  : score.toFixed(1) + (run?.output_kind === "PROBABILITY" ? "%" : "점");
+                const label = [record.visited_at.slice(0, 10), record.title, week, scoreLabel].filter(Boolean).join(" · ");
+                return (
+                  <g
+                    key={record.id}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={label}
+                    aria-pressed={selected}
+                    className="group cursor-pointer outline-none"
+                    onClick={() => onSelect(record.id)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        onSelect(record.id);
+                      }
+                    }}
+                  >
+                    <title>{label}</title>
+                    <rect x={x - 36} y="12" width="72" height="214" rx="8"
+                      fill="transparent" fillOpacity="0.65"
+                      className="group-hover:fill-[#F0F8F7] group-focus-visible:fill-[#F0F8F7] group-focus-visible:stroke-[#168B86]" />
+                    <g aria-hidden="true" pointerEvents="none">
+                      {selected && (
+                        <line x1={x} x2={x} y1="24" y2="182" stroke="#78969B" strokeDasharray="3 4" />
+                      )}
+                      {y !== null && (
+                        <>
+                          <circle cx={x} cy={y} r="8" fill={color} opacity="0"
+                            className="group-hover:opacity-15 group-focus-visible:opacity-15" />
+                          <circle cx={x} cy={y} r={selected ? 5 : 3.75} fill={color} stroke="white" strokeWidth="1.25" />
+                          <text x={x} y={y - 11} textAnchor="middle" fontSize="12"
+                            fontWeight={selected ? 650 : 500} fill={selected ? color : "#475569"}>
+                            {score?.toFixed(1)}{run?.output_kind === "PROBABILITY" ? "%" : ""}
+                          </text>
+                        </>
+                      )}
+                      {selected && <rect x={x - 34} y="186" width="68" height="39" rx="6" fill="#E6F3F1" />}
+                      <text x={x} y="201" textAnchor="middle" fontSize="12" fontWeight={selected ? 650 : 500}
+                        fill={selected ? "#17645D" : "#475569"} className="group-hover:fill-[#17645D]">
+                        {record.visited_at.slice(5, 10)}
+                      </text>
+                      <text x={x} y="216" textAnchor="middle" fontSize="10" fill={selected ? "#17645D" : "#58727F"}>
+                        {week ?? "주수 —"}
+                      </text>
+                    </g>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+        </>
       )}
-      <div className="mt-5 border-t border-[#E8EEF1] pt-4">
-        <p className="mb-3 text-xs font-medium text-[#58727F]">검진일 선택</p>
-        <div className="flex flex-wrap gap-3">
-          {records.length ? (
-            records.map((record) => {
-              const run = record.predictions.find((item) => item.risk_kind === kind);
-              const value = predictionValue(run);
-              const tone = riskTone(run);
-              return <button
-                key={record.id}
-                type="button"
-                onClick={() => onSelect(record.id)}
-                aria-pressed={record.id === selectedId}
-                className={`rounded-xl border px-4 py-3 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${record.id === selectedId ? "border-teal-600/65 bg-teal-50/60 text-slate-900" : "border-slate-200 text-slate-700 hover:bg-slate-50"}`}
-              >
-                <span className="block font-semibold">
-                  {record.visited_at.slice(0, 10).replaceAll("-", ".")}
-                  {record.id === selectedId && <span className="ml-2 text-xs text-teal-800">선택됨</span>}
-                </span>
-                <span className="mt-1 block text-xs">
-                  {record.title} · #{record.id}
-                </span>
-                <span className="mt-2 block max-w-54 text-xs leading-5">
-                  {value == null ? predictionStatus(run) : value.toFixed(1) + (run?.output_kind === "PROBABILITY" ? "%" : "점")}
-                  {tone && <span className={`ml-2 rounded-md border px-1.5 py-0.5 font-semibold ${tone.badge}`}>{tone.label}</span>}
-                </span>
-              </button>;
-            })
-          ) : (
-            <p className="py-3 text-sm text-[#879BA6]">
-              저장된 검진부터 날짜를 선택할 수 있습니다.
-            </p>
-          )}
-        </div>
-      </div>
     </section>
   );
 }
