@@ -1,4 +1,9 @@
 "use client";
+
+import useStablePageHeight from "@/components/doctor/useStablePageHeight";
+import DoctorPagination from "@/components/doctor/DoctorPagination";
+
+import { publicExamNotes } from "@/lib/doctor";
 import { useEffect, useState } from "react";
 import {
   getRecordHistoryApi,
@@ -23,7 +28,8 @@ const fields: Record<string, string> = {
   title: "검진명",
   visited_at: "검진 일시",
   notes: "검진 내용·메모",
-  test_results: "검사 결과",
+  test_results: "기존 공개 검사 결과",
+  private_memo: "내 검진 메모 (비공개)",
   feature_schema_version: "입력 항목 버전",
 };
 const reviewLabels: Record<string, string> = {
@@ -31,6 +37,7 @@ const reviewLabels: Record<string, string> = {
   review_context: "추가 확인 사항 검토",
   plan_follow_up: "추적 계획 기록",
 };
+// 이력은 실행 당시의 출력 형태를 따릅니다. 이전 확률 결과를 현재 거리 점수로 바꾸지 않습니다.
 function output(run: RiskPredictionDTO) {
   if (run.status !== "SUCCEEDED") return "결과 없음";
   if (run.output_kind === "PROBABILITY" && run.probability !== null)
@@ -93,14 +100,13 @@ export default function RecordHistory({
   }, [pregnancyId, recordId, page, key, enabled, sharedAccess]);
   const current = result?.key === key ? result : undefined;
   const data = current?.data;
+  const pageRegion = useStablePageHeight(true, `${pregnancyId}:${recordId}`);
   const selected =
     data?.revisions.find((row) => row.record_version === selectedVersion) ??
     data?.revisions[0];
   const snapshot = selected?.snapshot;
   const specs =
-    current?.schema?.version === snapshot?.feature_schema_version
-      ? current?.schema?.features
-      : undefined;
+    current?.schema?.features.filter((spec) => spec.supported_versions.includes(snapshot?.feature_schema_version ?? ""));
   const label = (field: string) =>
     field.startsWith("feature_values.")
       ? (specs?.find((f) => f.key === field.slice(15))?.label ??
@@ -120,7 +126,7 @@ export default function RecordHistory({
           : String(raw);
   if (!sharedAccess && !patient) return <PatientUnavailable />;
   return (
-    <>
+    <div ref={pageRegion} className="flex flex-col">
       {!sharedAccess && patient ? (
         <PatientNavigation patient={patient} />
       ) : (
@@ -144,7 +150,7 @@ export default function RecordHistory({
           <LinkButton
             href={
               sharedAccess
-                ? `/directory/${pregnancyId}?recordId=${recordId}`
+                ? `/directory/${pregnancyId}/records?recordId=${recordId}`
                 : `/patients/${pregnancyId}/records?recordId=${recordId}`
             }
             secondary
@@ -285,12 +291,14 @@ export default function RecordHistory({
                 )}
                 <h3 className="mt-7 font-semibold">검진 내용·의료진 메모</h3>
                 <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-[#6F8793]">
-                  {snapshot.notes || "미입력"}
+                  {publicExamNotes(snapshot.notes, snapshot.test_results) || "미입력"}
                 </p>
-                <h3 className="mt-6 font-semibold">검사 결과</h3>
-                <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-[#6F8793]">
-                  {snapshot.test_results || "미입력"}
-                </p>
+                {snapshot.private_memo && (
+                  <section className="mt-6 rounded-xl bg-[#F4F8F9] p-4">
+                    <h3 className="font-semibold">내 검진 메모 (비공개)</h3>
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-[#6F8793]">{snapshot.private_memo}</p>
+                  </section>
+                )}
                 <p className="mt-6 text-xs text-[#8297A2]">
                   입력 항목 버전 · {snapshot.feature_schema_version}
                 </p>
@@ -334,33 +342,15 @@ export default function RecordHistory({
                           : "조산 위험"}
                       </h3>
                       <p className="mt-3 text-sm">
-                        {run.status === "NOT_CONFIGURED"
-                          ? "모델 미연결 · 결과 없음"
-                          : output(run)}
+                        {run.status === "INSUFFICIENT_DATA"
+                          ? run.result?.reason ?? "필요한 입력이 부족합니다."
+                          : run.status === "FAILED" ? "예측 계산 실패" : output(run)}
                       </p>
                       {run.model_version && (
                         <p className="mt-2 text-xs text-[#8297A2]">
-                          모델 {run.model_version}
+                          연구용 · 모델 {run.model_version}
                         </p>
                       )}
-                      <details className="mt-3 text-xs">
-                        <summary className="cursor-pointer text-[#168B86]">
-                          당시 예측 입력 보기
-                        </summary>
-                        <dl className="mt-3 space-y-2">
-                          {Object.entries(run.input_snapshot ?? {}).map(
-                            ([field, raw]) => (
-                              <div
-                                key={field}
-                                className="flex justify-between gap-3"
-                              >
-                                <dt>{label(`feature_values.${field}`)}</dt>
-                                <dd>{value(raw, true)}</dd>
-                              </div>
-                            ),
-                          )}
-                        </dl>
-                      </details>
                     </section>
                   ))}
                 </div>
@@ -391,35 +381,15 @@ export default function RecordHistory({
               </Card>
             </div>
           </div>
-          {data && (data.total > data.page_size || page > 1) && (
-            <div className="mt-6 flex items-center justify-center gap-4">
-              <Button
-                variant="secondary"
-                disabled={page === 1}
-                onClick={() => {
-                  setPage((p) => p - 1);
-                  setSelectedVersion(undefined);
-                }}
-              >
-                이전 이력 페이지
-              </Button>
-              <span className="text-sm">
-                {page} / {Math.max(1, Math.ceil(data.total / data.page_size))}
-              </span>
-              <Button
-                variant="secondary"
-                disabled={page * data.page_size >= data.total}
-                onClick={() => {
-                  setPage((p) => p + 1);
-                  setSelectedVersion(undefined);
-                }}
-              >
-                다음 이력 페이지
-              </Button>
-            </div>
+          {data && (
+            <DoctorPagination label="검진 정정 이력 페이지" page={page} pageSize={data.page_size}
+              total={data.total} onPageChange={(nextPage) => {
+                setPage(nextPage);
+                setSelectedVersion(undefined);
+              }} />
           )}
         </>
       )}
-    </>
+    </div>
   );
 }

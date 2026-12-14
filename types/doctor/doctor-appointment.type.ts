@@ -30,5 +30,7 @@ export interface TodayAppointments {
   date: string;
   total: number;
   limit: number;
+  page: number;
+  page_size: number;
   items: (DoctorAppointment & { mother_name: string })[];
 }

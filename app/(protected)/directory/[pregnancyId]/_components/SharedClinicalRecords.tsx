@@ -1,5 +1,9 @@
 "use client";
+
+import useStablePageHeight from "@/components/doctor/useStablePageHeight";
+import DoctorPagination, { doctorListPageSize } from "@/components/doctor/DoctorPagination";
 import Link from "next/link";
+import { publicExamNotes } from "@/lib/doctor";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -22,6 +26,7 @@ import type {
 import type { FeatureSchemaDTO } from "@/types/doctor/doctor-record.type";
 import { DoctorAuthError } from "@/api/auth/doctor-auth.api";
 
+// 목록과 상세 데이터는 별도 조회합니다. 상세가 로드되기 전에는 목록을 그대로 사용할 수 있습니다.
 function RecordDetails({
   pregnancyId,
   recordId,
@@ -84,9 +89,7 @@ function RecordDetails({
     );
   if (!record || !current.data) return null;
   const specs =
-    current.schema?.version === record.feature_schema_version
-      ? current.schema.features
-      : [];
+    current.schema?.features.filter((spec) => spec.supported_versions.includes(record.feature_schema_version)) ?? [];
   return (
     <Card
       title={record.title}
@@ -113,13 +116,9 @@ function RecordDetails({
           </div>
         ))}
       </dl>
-      <h3 className="mt-7 font-semibold">검진 내용·의료진 메모</h3>
+      <h3 className="mt-7 font-semibold">검진 내용 및 결과</h3>
       <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-[#6F8793]">
-        {record.notes || "미입력"}
-      </p>
-      <h3 className="mt-6 font-semibold">검사 결과</h3>
-      <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-[#6F8793]">
-        {record.test_results || "미입력"}
+        {publicExamNotes(record.notes, record.test_results) || "미입력"}
       </p>
       <div className="mt-7 grid grid-cols-2 gap-5">
         {record.predictions.map((run) => (
@@ -129,16 +128,16 @@ function RecordDetails({
             </h3>
             <p className="mt-3 text-sm">
               {run.status !== "SUCCEEDED"
-                ? "예측 결과 없음"
+                ? run.status === "INSUFFICIENT_DATA" ? "입력 부족 또는 학습 범위 밖" : run.status === "FAILED" ? "예측 계산 실패" : "예측 결과 없음"
                 : run.output_kind === "PROBABILITY" && run.probability !== null
                   ? `${(run.probability * 100).toFixed(1)}%`
                   : run.output_kind === "RISK_INDEX" && run.score_0_100 !== null
-                    ? `${run.score_0_100} / 100`
+                    ? `${run.score_0_100.toFixed(1)} / 100`
                     : "출력 정의 확인 필요"}
             </p>
             {run.model_version && (
               <p className="mt-2 text-xs text-[#8297A2]">
-                모델 {run.model_version}
+                연구용 · 모델 {run.model_version}
               </p>
             )}
           </section>
@@ -176,7 +175,7 @@ export default function SharedClinicalRecords({
   const search = useSearchParams();
   const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
-  const [selectedId, setSelectedId] = useState<number>();
+  const [selectedId, setSelectedId] = useState<number | null>();
   const [denied, setDenied] = useState("");
   const key = `${pregnancyId}:${page}:${revision}`;
   const [result, setResult] = useState<{
@@ -186,7 +185,7 @@ export default function SharedClinicalRecords({
   }>();
   useEffect(() => {
     const controller = new AbortController();
-    getSharedRecordsApi(pregnancyId, page, controller.signal)
+    getSharedRecordsApi(pregnancyId, page, doctorListPageSize, controller.signal)
       .then((data) => {
         if (!controller.signal.aborted) setResult({ key, data });
       })
@@ -202,20 +201,20 @@ export default function SharedClinicalRecords({
       });
     return () => controller.abort();
   }, [pregnancyId, page, key]);
+  const pageRegion = useStablePageHeight(true, pregnancyId);
   const current = result?.key === key ? result : undefined;
   const requestedId = Number(search.get("recordId"));
-  const selectedIdToRead =
-    selectedId ??
-    (Number.isSafeInteger(requestedId) && requestedId > 0
+  const selectedIdToRead = selectedId
+    ?? (selectedId === undefined && Number.isSafeInteger(requestedId) && requestedId > 0
       ? requestedId
       : current?.data?.records[0]?.id);
   return (
-    <>
+    <div ref={pageRegion} className="flex flex-col">
       <Link
-        href="/directory"
+        href="/dashboard"
         className="mb-5 inline-block text-sm text-[#8297A2]"
       >
-        ← 산모 조회로
+        ← 대시보드로
       </Link>
       <PageHeader
         title="산모 검진 기록"
@@ -242,7 +241,7 @@ export default function SharedClinicalRecords({
             {current.error || denied}
           </p>
           <p className="mt-4 text-sm text-[#8297A2]">
-            산모 조회로 돌아가 대상을 확인하거나 다시 로그인해 주세요.
+            산모 상세로 돌아가 대상을 확인하거나 다시 로그인해 주세요.
           </p>
         </Card>
       ) : (
@@ -261,7 +260,7 @@ export default function SharedClinicalRecords({
                 />
               </Card>
             ) : (
-              <div className="grid items-start gap-6 grid-cols-[280px_minmax(0,1fr)]">
+              <div className="grid items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
                 <nav
                   aria-label="검진 선택"
                   className="overflow-hidden rounded-2xl border border-[#E0E8EC] bg-white"
@@ -277,7 +276,7 @@ export default function SharedClinicalRecords({
                       <time className="text-xs text-[#8297A2]">
                         {doctorDate(row.visited_at)} · v{row.record_version}
                       </time>
-                      <span className="mt-2 block text-sm font-semibold">
+                      <span className="mt-1 line-clamp-2 break-words text-sm font-semibold leading-5 text-[#294451]" title={row.title}>
                         {row.title}
                       </span>
                       <span className="mt-2 block text-xs leading-6 text-[#8297A2]">
@@ -296,40 +295,12 @@ export default function SharedClinicalRecords({
                 )}
               </div>
             )}
-            {(current.data.total > current.data.page_size || page > 1) && (
-              <div className="mt-6 flex items-center justify-center gap-4">
-                <Button
-                  variant="secondary"
-                  disabled={page === 1}
-                  onClick={() => {
-                    setPage((p) => p - 1);
-                    setSelectedId(undefined);
-                  }}
-                >
-                  이전
-                </Button>
-                <span className="text-sm">
-                  {page} /{" "}
-                  {Math.max(
-                    1,
-                    Math.ceil(current.data.total / current.data.page_size),
-                  )}
-                </span>
-                <Button
-                  variant="secondary"
-                  disabled={page * current.data.page_size >= current.data.total}
-                  onClick={() => {
-                    setPage((p) => p + 1);
-                    setSelectedId(undefined);
-                  }}
-                >
-                  다음
-                </Button>
-              </div>
-            )}
+            <DoctorPagination label="공유 검진 기록 페이지" page={current.data.page}
+              pageSize={current.data.page_size} total={current.data.total}
+              onPageChange={(nextPage) => { setPage(nextPage); setSelectedId(null); }} />
           </>
         )
       )}
-    </>
+    </div>
   );
 }

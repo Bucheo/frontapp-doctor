@@ -16,10 +16,12 @@ export interface DoctorProfile {
 export interface DoctorPatient {
   id: string;
   name: string;
+  birthDate: string;
   babyName: string;
   weeks: number | null;
   days: number | null;
-  dueDate: string;
+  dueDateAt40Weeks: string;
+  predictedDeliveryDate: string;
   phone: string;
   status: "active" | "ended";
   connection: "approved" | "pending" | "unlinked" | "revoked";

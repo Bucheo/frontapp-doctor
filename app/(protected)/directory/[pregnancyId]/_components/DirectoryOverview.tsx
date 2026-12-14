@@ -78,7 +78,7 @@ export default function DirectoryOverview({
   return (
     <>
       <PageHeader
-        backHref="/directory"
+        backHref={patient.managed ? "/patients" : "/patients/connect"}
         title={`${patient.mother_name} · 산모 상세`}
         description={`${week} · 태명 ${patient.baby_names.join(", ") || "미등록"} · 임신 ID ${pregnancyId}`}
         action={
@@ -95,7 +95,7 @@ export default function DirectoryOverview({
         }
       />
       <nav
-        aria-label="산모 조회 상세 메뉴"
+        aria-label="산모 상세 메뉴"
         className="mb-7 flex gap-7 border-b border-[#DDE7EC] text-sm"
       >
         <span
@@ -210,7 +210,7 @@ export default function DirectoryOverview({
               검진별 측정값과 모델 결과를 기록 조회에서 확인합니다.
             </p>
             <p className="mt-3 text-xs text-[#8297A2]">
-              모델 미연결 · 예측 결과 없음
+              검진에 저장된 연구용 모델 결과를 확인할 수 있습니다.
             </p>
             <Link
               href={`${base}/records`}

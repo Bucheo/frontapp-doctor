@@ -1,4 +1,6 @@
 "use client";
+
+import DoctorPagination, { doctorListPageSize } from "@/components/doctor/DoctorPagination";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useDoctor } from "@/components/doctor/DoctorProvider";
@@ -6,7 +8,7 @@ import {
   PatientNavigation,
   PatientUnavailable,
 } from "@/components/doctor/PatientNavigation";
-import { Badge, Button, Card, EmptyState } from "@/components/doctor/DoctorUI";
+import { Badge, Button, Card, doctorListMetaClass, doctorListTitleClass, EmptyState } from "@/components/doctor/DoctorUI";
 import { findDoctorPatient } from "@/lib/doctor";
 import { appointmentDate } from "@/lib/doctor-appointment";
 import { cancelAppointmentApi } from "@/api/doctor/doctor-appointment.api";
@@ -34,6 +36,8 @@ export default function PatientAppointments({
     Boolean(patient),
     scope,
     page,
+    doctorListPageSize,
+    true,
   );
   const [editor, setEditor] = useState<DoctorAppointment | null | undefined>(
     startWithCreate ? null : undefined,
@@ -50,6 +54,7 @@ export default function PatientAppointments({
       refresh();
     }
   }
+  // 취소 요청에는 현재 예약의 버전을 사용해 이미 변경된 예약을 덮어쓰지 않습니다.
   async function cancel(row: DoctorAppointment) {
     if (lock.current || readOnly) return;
     lock.current = true;
@@ -76,6 +81,7 @@ export default function PatientAppointments({
       <PatientNavigation patient={patient} />
       <Card
         title="방문 일정"
+        stablePageKey={`${pregnancyId}:${scope}:${editor === undefined && confirm === undefined}`}
         action={
           !readOnly && (
             <Button
@@ -89,6 +95,10 @@ export default function PatientAppointments({
             </Button>
           )
         }
+      footer={data && (
+        <DoctorPagination label="방문 일정 페이지" page={data.page} pageSize={data.page_size}
+          total={data.total} onPageChange={(nextPage) => { setConfirm(undefined); setPage(nextPage); }} disabled={busy || loading} />
+      )}
       >
         <p className="mb-6 text-sm text-[#8297A2]">
           한국 시간 기준으로 등록합니다. 지난 일정은 방문 완료 여부를 의미하지
@@ -142,7 +152,7 @@ export default function PatientAppointments({
             이전 임신 · 등록된 일정만 열람할 수 있습니다.
           </p>
         )}
-        {loading ? (
+        {loading && !data ? (
           <p role="status" className="py-12 text-center text-sm text-[#8297A2]">
             일정을 불러오고 있습니다.
           </p>
@@ -161,10 +171,10 @@ export default function PatientAppointments({
               <li key={row.id} className="py-6">
                 <div className="flex items-start justify-between gap-6">
                   <div>
-                    <p className="text-sm font-semibold text-[#168B86]">
+                    <h3 className={`break-words ${doctorListTitleClass}`}>{row.title}</h3>
+                    <p className={`mt-1 ${doctorListMetaClass}`}>
                       {appointmentDate(row.scheduled_at)}
                     </p>
-                    <h3 className="mt-3 font-semibold">{row.title}</h3>
                     {row.created_by_mother && <p className="mt-2 text-sm text-[#6F8793]">
                       산모가 등록한 일정{row.maternal_place ? ` · ${row.maternal_place}` : ""}
                     </p>}
@@ -184,7 +194,7 @@ export default function PatientAppointments({
                       !readOnly && (
                         <>
                           <Button
-                            disabled={busy}
+                            disabled={busy || loading}
                             variant="secondary"
                             onClick={() => {
                               setEditor(row);
@@ -194,7 +204,7 @@ export default function PatientAppointments({
                             수정
                           </Button>
                           <Button
-                            disabled={busy}
+                            disabled={busy || loading}
                             variant="danger"
                             onClick={() => {
                               setConfirm(row.id);
@@ -241,27 +251,7 @@ export default function PatientAppointments({
             ))}
           </ul>
         )}
-        {data && (data.total > data.page_size || page > 1) && (
-          <div className="mt-5 flex items-center justify-center gap-4">
-            <Button
-              variant="secondary"
-              disabled={page === 1 || busy}
-              onClick={() => setPage(page - 1)}
-            >
-              이전
-            </Button>
-            <span className="text-sm">
-              {page} / {Math.max(1, Math.ceil(data.total / data.page_size))}
-            </span>
-            <Button
-              variant="secondary"
-              disabled={page * data.page_size >= data.total || busy}
-              onClick={() => setPage(page + 1)}
-            >
-              다음
-            </Button>
-          </div>
-        )}
+
       </Card>
     </>
   );

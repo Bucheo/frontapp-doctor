@@ -12,7 +12,6 @@ import {
   LogOut,
   Settings2,
   UsersRound,
-  Search,
 } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useDoctor } from "./DoctorProvider";
@@ -21,12 +20,11 @@ import { Card, LinkButton } from "./DoctorUI";
 const links = [
   { label: "대시보드", href: "/dashboard", icon: LayoutDashboard },
   { label: "담당 산모", href: "/patients", icon: UsersRound },
-  { label: "산모 조회", href: "/directory", icon: Search },
   { label: "연결 요청", href: "/patients/connect", icon: Link2 },
   { label: "내 프로필", href: "/my", icon: Settings2 },
 ];
 
-const workspaceContent = "mx-auto max-w-[1680px] px-8";
+const workspaceContent = "mx-auto max-w-[1680px] px-4 sm:px-6 xl:px-8";
 
 export default function DoctorShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -43,12 +41,17 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
 
   // 산모 웹에서 요청을 보낸 뒤 의료진 브라우저 탭으로 돌아올 때도 갱신합니다.
   useEffect(() => {
+    let pendingRefresh: number | undefined;
     function refreshOnReturn() {
-      if (document.visibilityState === "visible") refreshConnections();
+      window.clearTimeout(pendingRefresh);
+      if (document.visibilityState === "visible") {
+        pendingRefresh = window.setTimeout(refreshConnections, 100);
+      }
     }
     document.addEventListener("visibilitychange", refreshOnReturn);
     window.addEventListener("focus", refreshOnReturn);
     return () => {
+      window.clearTimeout(pendingRefresh);
       document.removeEventListener("visibilitychange", refreshOnReturn);
       window.removeEventListener("focus", refreshOnReturn);
     };
@@ -73,11 +76,9 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
   const title = pathname.startsWith("/directory")
     ? pathname.endsWith("/history")
       ? "검진 정정 이력"
-      : pathname === "/directory"
-        ? "산모 조회"
-        : pathname.includes("/records")
-          ? "검진 기록"
-          : "산모 상세"
+      : pathname.includes("/records")
+        ? "검진 기록"
+        : "산모 상세"
     : pathname.includes("/appointments")
       ? "방문 일정"
       : pathname.includes("/records/") && pathname.endsWith("/edit")
@@ -88,11 +89,9 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
             ? "검진 입력"
             : pathname.includes("/risks")
               ? "위험도 추이"
-              : pathname.includes("/end-request")
-                ? "임신 종료"
-                : pathname.includes("/records")
-                  ? "기록 조회"
-                  : links.find((item) => item.href === active)?.label;
+              : pathname.includes("/records")
+                ? "기록 조회"
+                : links.find((item) => item.href === active)?.label;
 
   if (state.profile.verification !== "verified")
     return (
@@ -107,11 +106,11 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
     );
 
   return (
-    <div className="grid min-h-screen min-w-[1440px] grid-cols-[240px_minmax(0,1fr)] font-pretendard text-[#294451]">
-      <aside className="sticky top-0 flex h-screen flex-col bg-[#122E3D] px-5 py-7 text-white">
+    <div className="grid min-h-screen grid-cols-[minmax(0,1fr)] md:grid-cols-[190px_minmax(0,1fr)] xl:grid-cols-[240px_minmax(0,1fr)] font-pretendard text-[#294451]">
+      <aside className="flex flex-col bg-[#122E3D] px-4 py-4 text-white md:sticky md:top-0 md:h-dvh md:overflow-y-auto md:py-6 md:[&>*]:shrink-0 xl:px-5">
         <Link
           href="/dashboard"
-          className="mb-12 flex items-center gap-2.5 px-3 text-[23px] font-bold tracking-wide"
+          className="mb-4 flex items-center gap-2.5 px-3 text-[23px] font-bold tracking-wide md:mb-8 xl:mb-12"
         >
           <Image
             src="/icons/nestep_main_icon.png"
@@ -123,10 +122,10 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
           />
           NESTEP
         </Link>
-        <p className="mb-4 px-4 text-[10px] font-semibold tracking-[0.16em] text-[#64808F]">
+        <p className="mb-4 hidden px-4 text-[10px] font-semibold tracking-[0.16em] text-[#64808F] md:block">
           의료진 워크스페이스
         </p>
-        <nav aria-label="의료진 메뉴" className="space-y-2">
+        <nav aria-label="의료진 메뉴" className="flex flex-wrap gap-2 md:flex-col">
           {links.map(({ label, href, icon: Icon }) => (
             <Link
               key={href}
@@ -142,7 +141,7 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
             </Link>
           ))}
         </nav>
-        <div className="mt-9 rounded-xl border border-[#2A4957] bg-[#173746] p-4">
+        <div className="mt-6 hidden rounded-xl border border-[#2A4957] bg-[#173746] p-4 md:block xl:mt-9">
           <p className="text-xs font-semibold text-[#9CBBC4]">
             함께 기록하는 진료
           </p>
@@ -159,7 +158,7 @@ export default function DoctorShell({ children }: { children: ReactNode }) {
             <ArrowUpRight size={14} />
           </Link>
         </div>
-        <div className="mt-auto border-t border-[#294755] px-3 pt-6">
+        <div className="mt-auto pt-4 md:px-3 md:before:mb-4 md:before:block md:before:border-t md:before:border-[#294755]">
           <Link href="/my" className="flex items-center gap-3">
             <span className="flex size-10 items-center justify-center rounded-xl bg-[#274653] font-semibold text-[#A1C5CC]">
               {state.profile.name.slice(0, 1)}

@@ -1,28 +1,33 @@
 "use client";
-import Link from "next/link";
+import { RefreshCw } from "lucide-react";
+import DashboardCard from "./DashboardCard";
+import DashboardList, { dashboardActionClass, dashboardPageSize } from "./DashboardList";
 import { useEffect, useState } from "react";
+import DoctorPagination from "@/components/doctor/DoctorPagination";
 import { getRecentRecordsApi } from "@/api/doctor/doctor-record.api";
-import { Button, Card, EmptyState } from "@/components/doctor/DoctorUI";
+import { EmptyState } from "@/components/doctor/DoctorUI";
 import { doctorDate } from "@/lib/doctor";
 
 type Result = Awaited<ReturnType<typeof getRecentRecordsApi>>;
 export default function RecentRecords() {
+  const [page, setPage] = useState(1);
   const [revision, setRevision] = useState(0);
+  const key = `${page}:${revision}`;
   const [result, setResult] = useState<{
-    revision: number;
+    key: string;
     data?: Result;
     error?: string;
   }>();
   useEffect(() => {
     const controller = new AbortController();
-    getRecentRecordsApi(controller.signal)
+    getRecentRecordsApi(controller.signal, page, dashboardPageSize)
       .then((data) => {
-        if (!controller.signal.aborted) setResult({ revision, data });
+        if (!controller.signal.aborted) setResult({ key, data });
       })
       .catch((cause) => {
         if (!controller.signal.aborted)
           setResult({
-            revision,
+            key,
             error:
               cause instanceof Error
                 ? cause.message
@@ -30,20 +35,25 @@ export default function RecentRecords() {
           });
       });
     return () => controller.abort();
-  }, [revision]);
-  const current = result?.revision === revision ? result : undefined;
+  }, [key, page]);
+  const current = result;
+  const updating = current?.key !== key;
   return (
-    <Card
+    <DashboardCard
       title="최근 검진 기록"
+      count={current?.data?.total}
       action={
-        <Button variant="ghost" onClick={() => setRevision((v) => v + 1)}>
+        <button type="button" className={dashboardActionClass}
+          onClick={() => { setPage(1); setRevision((v) => v + 1); }}>
+          <RefreshCw size={16} aria-hidden="true" />
           새로고침
-        </Button>
+        </button>
       }
+      footer={current?.data && (
+        <DoctorPagination label="최근 검진 기록 페이지" page={current.data.page} pageSize={current.data.page_size}
+          total={current.data.total} onPageChange={setPage} disabled={updating} />
+      )}
     >
-      <p className="mb-3 text-xs text-[#8297A2]">
-        담당 산모에게 작성한 최근 검진 5건
-      </p>
       {!current ? (
         <p role="status" className="py-8 text-sm text-[#8297A2]">
           검진 기록을 확인하고 있습니다.
@@ -58,25 +68,13 @@ export default function RecentRecords() {
           description="담당 산모의 검진을 저장하면 여기에 표시됩니다."
         />
       ) : (
-        <ul className="divide-y divide-[#E7EDF1]">
-          {current.data.items.map((record) => (
-            <li key={record.id}>
-              <Link
-                href={`/directory/${record.pregnancy_id}/records?recordId=${record.id}`}
-                className="block py-4"
-              >
-                <span className="text-sm font-semibold">
-                  {record.mother_name} · {record.title}
-                </span>
-                <span className="mt-2 block text-xs text-[#8297A2]">
-                  {doctorDate(record.visited_at)} · 임신 ID{" "}
-                  {record.pregnancy_id}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <DashboardList items={current.data.items.map((record) => ({
+          id: record.id,
+          href: `/directory/${record.pregnancy_id}/records?recordId=${record.id}`,
+          title: `${record.mother_name} · ${record.title}`,
+          meta: `${doctorDate(record.visited_at)} · 임신 ID ${record.pregnancy_id}`,
+        }))} />
       )}
-    </Card>
+    </DashboardCard>
   );
 }

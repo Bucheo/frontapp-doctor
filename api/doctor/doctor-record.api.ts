@@ -1,8 +1,10 @@
 import { doctorWorkspaceRequest } from "./doctor-patient.api";
 import type {
+  RiskPredictionDTO,
   DoctorRecordCreateDTO,
   DoctorRecordDTO,
   FeatureSchemaDTO,
+  ExamBaselineDTO,
   RiskKind,
   RiskReviewDTO,
   ReviewItem,
@@ -17,9 +19,20 @@ export const getFeatureSchemaApi = (signal?: AbortSignal) =>
     undefined,
     signal,
   );
-export const getRecentRecordsApi = (signal?: AbortSignal) =>
+export const getExamBaselineApi = (pregnancyId: string, signal?: AbortSignal) =>
+  doctorWorkspaceRequest<ExamBaselineDTO>(
+    `/pregnancies/${encodeURIComponent(pregnancyId)}/exam-baseline`,
+    "GET",
+    undefined,
+    signal,
+  );
+
+export const getRecentRecordsApi = (signal?: AbortSignal, page = 1, pageSize = 5) =>
   doctorWorkspaceRequest<{
     limit: number;
+    total: number;
+    page: number;
+    page_size: number;
     items: {
       id: number;
       pregnancy_id: number;
@@ -27,26 +40,46 @@ export const getRecentRecordsApi = (signal?: AbortSignal) =>
       visited_at: string;
       mother_name: string;
     }[];
-  }>("/recent-records", "GET", undefined, signal);
+  }>(`/recent-records?page=${page}&page_size=${pageSize}`, "GET", undefined, signal);
 export const getDoctorRecordsApi = (
   pregnancyId: string,
   signal?: AbortSignal,
-) =>
-  doctorWorkspaceRequest<{ records: DoctorRecordDTO[]; limit: number }>(
-    `/pregnancies/${encodeURIComponent(pregnancyId)}/records`,
+  options?: { page?: number; pageSize: number; recordId?: number },
+) => {
+  const params = new URLSearchParams();
+  if (options?.page != null) {
+    params.set("page", String(options.page));
+    params.set("page_size", String(options.pageSize));
+  }
+  if (options?.recordId != null) params.set("record_id", String(options.recordId));
+  const query = params.size ? `?${params}` : "";
+  return doctorWorkspaceRequest<{
+    records: DoctorRecordDTO[];
+    limit: number;
+    total?: number;
+    page?: number;
+  }>(
+    `/pregnancies/${encodeURIComponent(pregnancyId)}/records${query}`,
     "GET",
     undefined,
     signal,
   );
+};
 export const createDoctorRecordApi = (
   pregnancyId: string,
   values: DoctorRecordCreateDTO,
 ) =>
-  doctorWorkspaceRequest<{ id: number; prediction_status: "NOT_CONFIGURED" }>(
+  doctorWorkspaceRequest<{ id: number; prediction_status: RiskPredictionDTO["status"] | "PARTIAL" }>(
     `/pregnancies/${encodeURIComponent(pregnancyId)}/records`,
     "POST",
     values,
   );
+export const recalculateRecordRiskApi = (pregnancyId: string, recordId: number) =>
+  doctorWorkspaceRequest<{ id: number; prediction_status: RiskPredictionDTO["status"] | "PARTIAL" }>(
+    `/pregnancies/${encodeURIComponent(pregnancyId)}/records/${recordId}/predictions`,
+    "POST",
+  );
+
 export const saveRiskReviewApi = (
   pregnancyId: string,
   recordId: number,
