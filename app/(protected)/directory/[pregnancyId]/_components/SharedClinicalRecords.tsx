@@ -211,10 +211,10 @@ export default function SharedClinicalRecords({
   return (
     <div ref={pageRegion} className="flex flex-col">
       <Link
-        href={`/directory/${pregnancyId}`}
+        href="/dashboard"
         className="mb-5 inline-block text-sm text-[#8297A2]"
       >
-        ← 산모 상세로
+        ← 대시보드로
       </Link>
       <PageHeader
         title="산모 검진 기록"

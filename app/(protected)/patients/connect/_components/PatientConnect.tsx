@@ -1,52 +1,36 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import DoctorPagination, { doctorListPageSize, lastPage } from "@/components/doctor/DoctorPagination";
-import { ArrowRight, Check, X, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useDoctor } from "@/components/doctor/DoctorProvider";
+import CareRequestActions from "@/components/doctor/CareRequestActions";
+import useStablePageHeight from "@/components/doctor/useStablePageHeight";
 import {
   Badge,
   doctorListTitleClass,
   doctorListMetaClass,
   Button,
-  Card,
   EmptyState,
   PageHeader,
 } from "@/components/doctor/DoctorUI";
-import { decideCareRequestApi } from "@/api/doctor/doctor-patient.api";
-import { doctorDate } from "@/lib/doctor";
+import useCareRequestDecision from "@/components/doctor/useCareRequestDecision";
+import { doctorDate, weekLabel } from "@/lib/doctor";
 
-export default function PatientConnect() {
-  const { requests, loading, refreshing, loadError, refreshConnections, notify } =
+export default function PatientConnect({ requestId }: { requestId?: string }) {
+  const { requests, loading, refreshing, loadError, refreshConnections } =
     useDoctor();
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState<number | null>(null);
   const pageSize = doctorListPageSize;
-  const currentPage = Math.min(page, lastPage(requests.length, pageSize));
-  const [busy, setBusy] = useState<number | null>(null);
-  const [error, setError] = useState("");
-
-  async function decide(id: number, decision: "APPROVED" | "REJECTED") {
-    if (busy !== null) return;
-    setBusy(id);
-    setError("");
-    try {
-      await decideCareRequestApi(id, decision);
-      notify(
-        decision === "APPROVED"
-          ? "연결 요청을 수락했습니다."
-          : "연결 요청을 거절했습니다.",
-      );
-      refreshConnections();
-    } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : "요청을 처리하지 못했습니다.",
-      );
-      refreshConnections();
-    } finally {
-      setBusy(null);
-    }
-  }
+  const requestIndex = requests.findIndex((request) => String(request.id) === requestId);
+  const requestedPage = requestIndex < 0 ? 1 : Math.floor(requestIndex / pageSize) + 1;
+  const currentPage = Math.min(page ?? requestedPage, lastPage(requests.length, pageSize));
+  const listRef = useStablePageHeight(requests.length > pageSize, requestId);
+  const scrollToRequest = useCallback((node: HTMLTableRowElement | null) => {
+    node?.scrollIntoView({ block: "nearest" });
+  }, []);
+  const { busy, error, decide } = useCareRequestDecision();
+  const processing = refreshing || busy !== null;
 
   return (
     <>
@@ -56,7 +40,7 @@ export default function PatientConnect() {
         action={
           <Button
             variant="secondary"
-            disabled={refreshing || busy !== null}
+            disabled={processing}
             onClick={refreshConnections}
           >
             <RefreshCw size={16} />
@@ -64,82 +48,93 @@ export default function PatientConnect() {
           </Button>
         }
       />
-      <Card
-        title="수락 대기 중인 요청" stablePageKey=""
-        description="수락하면 요청한 임신이 담당 산모 목록에 추가됩니다. 다음 임신은 별도로 연결합니다."
-        action={
-          <Badge tone="amber">
-            {loading ? "확인 중" : `${requests.length}건`}
-          </Badge>
-        }
-      footer={!loading && !loadError && (
-        <DoctorPagination label="연결 요청 페이지" page={currentPage} pageSize={pageSize}
-          total={requests.length} onPageChange={setPage} disabled={refreshing || busy !== null} />
-      )}
-      >
+      <section ref={listRef} className="flex flex-col overflow-hidden rounded-2xl border border-[#E1E8EC] bg-white">
+        <div className="flex items-start justify-between gap-4 px-6 py-6">
+          <div>
+            <h2 className="text-base font-semibold text-[#294451]">수락 대기 중인 요청</h2>
+            <p className={`mt-1 ${doctorListMetaClass}`}>
+              수락한 임신은 담당 산모 목록에 추가됩니다.
+            </p>
+          </div>
+          {!loading && !loadError && <Badge>{requests.length}건</Badge>}
+        </div>
         {(error || loadError) && (
-          <p
-            role="alert"
-            className="mb-5 rounded-xl bg-red-50 p-4 text-sm text-red-700"
-          >
+          <p role="alert" className="mx-6 mb-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">
             {error || loadError}
           </p>
         )}
-        {loading ? (
-          <p role="status" className="py-12 text-center text-sm text-[#879FA7]">
-            연결 요청을 불러오고 있습니다.
-          </p>
-        ) : !loadError && requests.length === 0 ? (
-          <EmptyState
-            title="새로운 연결 요청이 없습니다"
-            description="산모가 앱에서 의료진을 선택해 요청하면 이곳에 표시됩니다."
-          />
-        ) : (
-          <div className="divide-y divide-[#EDF1F3]">
-            {requests.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((request) => (
-              <div
-                key={request.id}
-                className="relative flex items-center justify-between gap-6 rounded-lg py-6 hover:bg-[#F4FAF9] focus-within:bg-[#F4FAF9]"
-              >
-                <div>
-                  <h2 className={doctorListTitleClass}>
-                    <Link
-                      href={`/directory/${request.pregnancy_id}`}
-                      className="inline-flex items-center gap-2 after:absolute after:inset-0"
-                      aria-label={`${request.mother_name} 산모 상세 보기`}
-                    >
-                      {request.mother_name}
-                      <ArrowRight size={14} aria-hidden="true" className="text-[#168B86]" />
-                    </Link>
-                  </h2>
-                  <p className={`mt-1 ${doctorListMetaClass}`}>
-                    임신 ID {request.pregnancy_id} · 요청일{" "}
-                    {doctorDate(request.requested_at)}
-                  </p>
-                </div>
-                <div className="relative z-10 flex gap-3">
-                  <Button
-                    variant="secondary"
-                    disabled={busy !== null || refreshing}
-                    onClick={() => decide(request.id, "REJECTED")}
-                  >
-                    <X size={16} />
-                    거절
-                  </Button>
-                  <Button
-                    disabled={busy !== null || refreshing}
-                    onClick={() => decide(request.id, "APPROVED")}
-                  >
-                    <Check size={16} />
-                    {busy === request.id ? "처리 중…" : "수락"}
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
+        <div className="flex-1">
+          {loading ? (
+            <p role="status" className="py-12 text-center text-sm text-[#879FA7]">
+              연결 요청을 불러오고 있습니다.
+            </p>
+          ) : !loadError && requests.length === 0 ? (
+            <EmptyState
+              title="새로운 연결 요청이 없습니다"
+              description="산모가 앱에서 의료진을 선택해 요청하면 이곳에 표시됩니다."
+            />
+          ) : requests.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[40rem] text-left text-sm">
+                <thead className="border-y border-[#EDF1F3] bg-[#FAFBFC] text-xs text-[#8297A2]">
+                  <tr>
+                    <th scope="col" className="w-1/3 px-4 py-4 font-medium sm:px-6">산모</th>
+                    <th scope="col" className="px-4 py-4 font-medium sm:px-6">생년월일</th>
+                    <th scope="col" className="px-4 py-4 font-medium sm:px-6">전화번호 뒷자리</th>
+                    <th scope="col" className="px-4 py-4 font-medium sm:px-6">임신 주수</th>
+                    <th scope="col" className="px-4 py-4 font-medium sm:px-6">요청일</th>
+                    <th scope="col" className="w-36 px-4 py-4 font-medium sm:px-6">관리</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EDF1F3]">
+                  {requests.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((request) => {
+                    const selected = String(request.id) === requestId;
+                    const { weeks, days } = request;
+                    return (
+                      <tr
+                        key={request.id}
+                        ref={page === null && selected ? scrollToRequest : undefined}
+                        className={selected ? "bg-[#EAF6F4]" : "focus-within:bg-[#F4FAF9]"}
+                      >
+                        <td className="px-4 py-6 sm:px-6">
+                          <p className={doctorListTitleClass}>{request.mother_name}</p>
+                          <p className={`mt-1 ${doctorListMetaClass}`}>
+                            임신 ID {request.pregnancy_id}
+                          </p>
+                        </td>
+                        <td className="whitespace-nowrap px-4 tabular-nums sm:px-6">
+                          {doctorDate(request.mother_birth_date ?? "")}
+                        </td>
+                        <td className="whitespace-nowrap px-4 tabular-nums sm:px-6">
+                          {request.mother_phone_last4 || "—"}
+                        </td>
+                        <td className="whitespace-nowrap px-4 tabular-nums sm:px-6">
+                          {weeks == null || days == null ? "—" : weekLabel({ weeks, days })}
+                        </td>
+                        <td className="whitespace-nowrap px-4 tabular-nums sm:px-6">
+                          {doctorDate(request.requested_at)}
+                        </td>
+                        <td className="px-4 sm:px-6">
+                          <CareRequestActions
+                            request={request}
+                            busy={busy === request.id}
+                            disabled={processing}
+                            onDecision={decide}
+                          />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+        {!loading && !loadError && (
+          <DoctorPagination label="연결 요청 페이지" page={currentPage} pageSize={pageSize}
+            total={requests.length} onPageChange={setPage} disabled={processing} />
         )}
-
-      </Card>
+      </section>
     </>
   );
 }

@@ -23,7 +23,7 @@ export function todayKST(date = new Date()) {
     day: "2-digit",
   }).format(date);
 }
-export function weekLabel(patient: DoctorPatient) {
+export function weekLabel(patient: Pick<DoctorPatient, "weeks" | "days">) {
   if (patient.weeks === null || patient.days === null) return "주수 기록 없음";
   return `${patient.weeks}주 ${patient.days}일`;
 }
