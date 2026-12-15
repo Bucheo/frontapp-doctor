@@ -122,6 +122,7 @@ export default function RiskTrends({ pregnancyId }: { pregnancyId: string }) {
             records={records}
             kind={kind}
             selectedId={selected?.id}
+            dueDateAt40Weeks={patient.dueDateAt40Weeks}
             onSelect={setSelectedId}
           />
           {selected && schema ? (
